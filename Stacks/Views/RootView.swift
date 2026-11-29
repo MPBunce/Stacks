@@ -64,6 +64,11 @@ struct RootView: View {
                 }
                 .frame(maxWidth: 680)   // keeps iPad layouts phone-width instead of stretched
             }
+            // In the layout, not an overlay: an overlay above the NavigationStack draws on top
+            // but lets taps fall through to the screen underneath.
+            UndoBanner()
+                .padding(.top, 8)
+                .background(PixelBackground())
             tabBar
         }
         .environment(\.viewMonth, ViewMonth.resolve(viewMonthRaw))

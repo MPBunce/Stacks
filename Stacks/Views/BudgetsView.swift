@@ -37,6 +37,7 @@ struct BudgetsView: View {
     @Query(sort: \RecurringExpense.startDate) private var recurring: [RecurringExpense]
     @Environment(\.modelContext) private var context
     @State private var showNew = false
+    @State private var editingRecurring: RecurringExpense?
 
     var body: some View {
         ScrollView {
@@ -65,23 +66,29 @@ struct BudgetsView: View {
                     }
                     .padding(.top, 8)
                     ForEach(recurring) { item in
+                        Button { editingRecurring = item } label: {
                         HStack(spacing: 10) {
                             Image(systemName: "arrow.triangle.2.circlepath")
                                 .foregroundStyle(item.budget?.category.color ?? Pixel.dim)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(item.title.isEmpty ? (item.budget?.name ?? "Recurring") : item.title)
                                     .font(Pixel.font(14)).foregroundStyle(Pixel.ink)
-                                Text("\(item.frequency.title.uppercased()) · NEXT \(item.nextDue.formatted(date: .abbreviated, time: .omitted).uppercased())")
-                                    .font(Pixel.font(9, weight: .semibold)).foregroundStyle(Pixel.dim)
+                                Text(item.isPaused
+                                     ? "\(item.frequency.title.uppercased()) · PAUSED"
+                                     : "\(item.frequency.title.uppercased()) · NEXT \(item.nextDue.formatted(date: .abbreviated, time: .omitted).uppercased())")
+                                    .font(Pixel.font(9, weight: .semibold)).foregroundStyle(item.isPaused ? Pixel.amber : Pixel.dim)
                             }
                             Spacer()
-                            Text(item.amount.money).font(Pixel.font(13)).foregroundStyle(Pixel.red)
-                            Button { context.delete(item) } label: {
+                            Text(item.amount.money).font(Pixel.font(13)).foregroundStyle(item.isPaused ? Pixel.dim : Pixel.red)
+                            Button { item.deleteWithUndo(in: context) } label: {
                                 Image(systemName: "xmark").font(.system(size: 12, weight: .black)).foregroundStyle(Pixel.dim).padding(8)
                             }
                             .accessibilityLabel("Stop repeating")
                         }
+                        .contentShape(Rectangle())
                         .pixelPanel()
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
             }
@@ -92,6 +99,9 @@ struct BudgetsView: View {
         .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $showNew) {
             NewBudgetView().presentationBackground { PixelBackground() }
+        }
+        .sheet(item: $editingRecurring) { item in
+            EditRecurringView(item: item).presentationBackground { PixelBackground() }
         }
     }
 }
@@ -232,6 +242,8 @@ struct BudgetDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var confirmDelete = false
     @State private var showAddSub = false
+    @State private var showEditBudget = false
+    @State private var editingExpense: Expense?
     @Query(sort: \Subcategory.createdAt) private var allSubs: [Subcategory]
     private var subs: [Subcategory] { allSubs.filter { $0.budget == budget } }
 
@@ -254,8 +266,18 @@ struct BudgetDetailView: View {
                         .overlay(Rectangle().stroke(Pixel.woodDark, lineWidth: 2))
                     }
                     Spacer()
+                    Button { showEditBudget = true } label: {
+                        Text("EDIT")
+                            .font(Pixel.font(12))
+                            .foregroundStyle(Pixel.onAccent)
+                            .padding(.horizontal, 10).padding(.vertical, 6)
+                            .background(Pixel.gold)
+                            .overlay(Rectangle().stroke(Pixel.woodDark, lineWidth: 2))
+                    }
+                    .accessibilityLabel("Edit budget")
                 }
-                BudgetRow(budget: budget)
+                Button { showEditBudget = true } label: { BudgetRow(budget: budget) }
+                    .buttonStyle(.plain)
 
                 HStack {
                     Text("CATEGORIES").font(Pixel.font(13)).foregroundStyle(Pixel.heading)
@@ -282,7 +304,7 @@ struct BudgetDetailView: View {
                             Text(sub.limit > 0 ? "\(sub.spent(in: month).money) / \(sub.limit.money)" : sub.spent(in: month).money)
                                 .font(Pixel.font(11, weight: .bold))
                                 .foregroundStyle(sub.limit > 0 && sub.spent(in: month) > sub.limit ? Pixel.red : Pixel.dim)
-                            Button { context.delete(sub) } label: {
+                            Button { sub.deleteWithUndo(in: context) } label: {
                                 Image(systemName: "xmark").font(.system(size: 12, weight: .black)).foregroundStyle(Pixel.dim).padding(6)
                             }
                             .accessibilityLabel("Delete category")
@@ -302,6 +324,7 @@ struct BudgetDetailView: View {
                         .foregroundStyle(Pixel.heading)
                 }
                 ForEach(expenses) { expense in
+                    Button { editingExpense = expense } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(expense.title.isEmpty ? "Expense" : expense.title)
@@ -314,12 +337,16 @@ struct BudgetDetailView: View {
                         }
                         Spacer()
                         Text("-" + expense.amount.money).font(Pixel.font(14)).foregroundStyle(Pixel.red)
-                        Button { context.delete(expense) } label: {
+                        Button { expense.deleteWithUndo(in: context) } label: {
                             Image(systemName: "xmark").font(.system(size: 12, weight: .black)).foregroundStyle(Pixel.dim)
                                 .padding(8)
                         }
+                        .accessibilityLabel("Delete expense")
                     }
+                    .contentShape(Rectangle())
                     .pixelPanel()
+                    }
+                    .buttonStyle(.plain)
                 }
 
                 Button("DELETE BUDGET") { confirmDelete = true }
@@ -332,6 +359,12 @@ struct BudgetDetailView: View {
         .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $showAddSub) {
             AddSubcategoryView(budget: budget).presentationBackground { PixelBackground() }
+        }
+        .sheet(isPresented: $showEditBudget) {
+            EditBudgetView(budget: budget).presentationBackground { PixelBackground() }
+        }
+        .sheet(item: $editingExpense) { expense in
+            AddExpenseView(editing: expense).presentationBackground { PixelBackground() }
         }
         .confirmationDialog("Delete this budget and its history?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {

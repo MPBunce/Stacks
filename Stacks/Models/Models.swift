@@ -159,6 +159,8 @@ final class RecurringExpense {
     var budget: Budget?
     var subcategory: Subcategory?
     var note: String = ""
+    /// Paused items create nothing; resuming skips the dates that passed while paused.
+    var isPaused: Bool = false
 
     init(title: String, amount: Double, frequency: RepeatFrequency, startDate: Date = .now, budget: Budget?, subcategory: Subcategory? = nil, note: String = "") {
         self.note = note
@@ -173,13 +175,31 @@ final class RecurringExpense {
 
     var frequency: RepeatFrequency { RepeatFrequency(rawValue: frequencyRaw) ?? .monthly }
     var nextDue: Date { frequency.occurrence(generatedCount, from: startDate) }
+
+    /// Switches how often it repeats, keeping the next due date where it is.
+    func change(to newFrequency: RepeatFrequency) {
+        guard newFrequency != frequency else { return }
+        startDate = nextDue
+        generatedCount = 0
+        frequencyRaw = newFrequency.rawValue
+    }
+
+    func setPaused(_ paused: Bool, now: Date = .now) {
+        guard paused != isPaused else { return }
+        isPaused = paused
+        // Resuming: move past anything that came due while paused, so nothing back-fills.
+        if !paused {
+            var guardCount = 0
+            while nextDue <= now, guardCount < 400 { generatedCount += 1; guardCount += 1 }
+        }
+    }
 }
 
 enum RecurringEngine {
     /// Creates an expense for every occurrence that has come due. Safe to call repeatedly.
     static func process(in context: ModelContext, now: Date = .now) {
         guard let items = try? context.fetch(FetchDescriptor<RecurringExpense>()) else { return }
-        for item in items {
+        for item in items where !item.isPaused {
             var created = 0
             while item.nextDue <= now, created < 400 {
                 context.insert(Expense(title: item.title, amount: item.amount, date: item.nextDue, budget: item.budget, subcategory: item.subcategory, note: item.note))

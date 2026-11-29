@@ -10,6 +10,7 @@ struct HomeView: View {
     @State private var dropTrigger = 0
     @State private var squash = false
     @Environment(\.viewMonth) private var month
+    @State private var editingExpense: Expense?
 
     private var totalLimit: Double { budgets.reduce(0) { $0 + $1.limit } }
     private var totalSpent: Double { budgets.reduce(0) { $0 + $1.spent(in: month) } }
@@ -61,6 +62,9 @@ struct HomeView: View {
         .background(PixelBackground())
         .navigationDestination(for: Budget.self) { BudgetDetailView(budget: $0) }
         .toolbar(.hidden, for: .navigationBar)
+        .sheet(item: $editingExpense) { expense in
+            AddExpenseView(editing: expense).presentationBackground { PixelBackground() }
+        }
         .onChange(of: totalSpent) { old, new in
             guard new > old else { return }
             dropTrigger += 1
@@ -83,6 +87,7 @@ struct HomeView: View {
                     .foregroundStyle(Pixel.dim)
             } else {
                 ForEach(recent) { e in
+                    Button { editingExpense = e } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text((e.title.isEmpty ? (e.budget?.name ?? "Expense") : e.title).uppercased())
@@ -94,6 +99,9 @@ struct HomeView: View {
                         Spacer()
                         Text("-" + e.amount.money).font(Pixel.font(13)).foregroundStyle(Pixel.red)
                     }
+                    .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                 }
             }
         }
