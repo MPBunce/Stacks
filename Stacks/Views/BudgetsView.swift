@@ -6,6 +6,36 @@ struct BudgetRow: View {
     @Environment(\.viewMonth) private var month
 
     var body: some View {
+        if budget.category.isSavings { savingsBody } else { spendingBody }
+    }
+
+    /// Savings fills toward a goal: going past the limit is good news, not a warning.
+    private var savingsBody: some View {
+        let saved = budget.spent(in: month)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Image(systemName: budget.category.icon)
+                    .foregroundStyle(budget.category.color)
+                    .frame(width: 24)
+                Text(budget.name.uppercased()).font(Pixel.font(15)).foregroundStyle(Pixel.ink)
+                Spacer()
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(saved >= budget.limit ? "GOAL MET" : "\((budget.limit - saved).money) TO GO")
+                        .font(Pixel.font(13))
+                        .foregroundStyle(Pixel.green)
+                    Text("\(saved.money) of \(budget.limit.money) saved")
+                        .font(Pixel.font(9, weight: .bold))
+                        .foregroundStyle(Pixel.dim)
+                }
+                .minimumScaleFactor(0.7)
+                .lineLimit(1)
+            }
+            PixelBar(progress: min(budget.fractionSpent(in: month), 1), neutral: true)
+        }
+        .pixelPanel(border: budget.category.color)
+    }
+
+    private var spendingBody: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Image(systemName: budget.category.icon)

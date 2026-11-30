@@ -12,13 +12,13 @@ struct HomeView: View {
     @Environment(\.viewMonth) private var month
     @State private var editingExpense: Expense?
 
-    private var totalLimit: Double { budgets.reduce(0) { $0 + $1.limit } }
-    private var totalSpent: Double { budgets.reduce(0) { $0 + $1.spent(in: month) } }
-    /// What the tower is measured against: monthly income if set, otherwise the sum of budget limits.
-    private var base: Double { income > 0 ? income : totalLimit }
-    private var remaining: Double { base - totalSpent }
-    private var fraction: Double { base > 0 ? totalSpent / base : 0 }
-    private var overBudget: Bool { base > 0 && totalSpent > base }
+    /// Savings counts as saved, not spent; the tower is measured against what's left to spend.
+    private var summary: MonthSummary { MonthSummary(budgets: budgets, income: income, month: month) }
+    private var totalSpent: Double { summary.spending }
+    private var base: Double { summary.spendable }
+    private var remaining: Double { summary.remaining }
+    private var fraction: Double { summary.fraction }
+    private var overBudget: Bool { summary.isOver }
     private var coins: Int { fraction >= 1 ? 0 : max(1, Int(ceil((1 - fraction) * 7))) }
 
     private var isCurrentMonth: Bool { ViewMonth.isCurrent(month) }
@@ -46,6 +46,7 @@ struct HomeView: View {
                     emptyState
                 } else {
                     MonthSwitcher()
+                    if isCurrentMonth { MonthlyRecap() }
                     towerCard
                     recentPanel
                     VStack(alignment: .leading, spacing: 12) {
@@ -127,7 +128,7 @@ struct HomeView: View {
                     .foregroundStyle(overBudget ? Pixel.red : Pixel.green)
                     .minimumScaleFactor(0.5).lineLimit(1)
                 Text(overBudget
-                     ? "OVER YOUR \(income > 0 ? "INCOME" : "BUDGET")"
+                     ? "OVER YOUR PLAN"
                      : (isCurrentMonth
                         ? "LEFT · \((max(remaining, 0) / Double(daysLeft)).money) PER DAY"
                         : "LEFT IN \(month.formatted(.dateTime.month(.abbreviated)).uppercased())"))
@@ -138,6 +139,24 @@ struct HomeView: View {
             Text("SPENT \(totalSpent.money) OF \(base.money)")
                 .font(Pixel.font(10))
                 .foregroundStyle(Pixel.dim)
+            if isCurrentMonth, base > 0, !overBudget {
+                let pace = summary.pace()
+                Text(abs(pace) < 1 ? "RIGHT ON PACE"
+                     : pace > 0 ? "\(pace.money) AHEAD OF PACE" : "\(abs(pace).money) OVER PACE")
+                    .font(Pixel.font(11))
+                    .foregroundStyle(pace >= 0 ? Pixel.green : Pixel.amber)
+            }
+            if summary.savingsGoal > 0 {
+                VStack(spacing: 6) {
+                    PixelBar(progress: min(summary.saved / summary.savingsGoal, 1), neutral: true)
+                    Text(summary.saved >= summary.savingsGoal
+                         ? "SAVINGS GOAL MET · \(summary.saved.money) SAVED"
+                         : "SAVED \(summary.saved.money) OF \(summary.savingsGoal.money)")
+                        .font(Pixel.font(10))
+                        .foregroundStyle(Pixel.green)
+                }
+                .padding(.top, 4)
+            }
         }
         .frame(maxWidth: .infinity)
         .pixelPanel(border: status.color)

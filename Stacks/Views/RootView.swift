@@ -47,7 +47,7 @@ struct RootView: View {
     private var widgetKey: String {
         let cal = Calendar.current
         let spent = expenses.filter { cal.isDate($0.date, equalTo: .now, toGranularity: .month) }.reduce(0) { $0 + $1.amount }
-        return "\(themeRaw)|\(mascotRaw)|\(currencyRaw)|\(income)|\(spent)|\(budgets.map { "\($0.name):\($0.limit)" })"
+        return "\(themeRaw)|\(mascotRaw)|\(currencyRaw)|\(income)|\(spent)|\(budgets.map { "\($0.name):\($0.limit):\($0.spentThisMonth)" })"
     }
 
     var body: some View {
@@ -82,6 +82,11 @@ struct RootView: View {
         }
         .task(id: widgetKey) {
             SnapshotWriter.write(budgets: budgets, expenses: expenses, income: income, theme: themeRaw, mascot: mascotRaw, currency: currencyRaw)
+            BudgetAlerts.check(budgets)
+        }
+        .onOpenURL { url in
+            // The widget's "+" button.
+            if url.host == "add" { showAdd = true }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { RecurringEngine.process(in: context) }

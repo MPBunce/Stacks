@@ -7,6 +7,8 @@ struct SettingsView: View {
     @AppStorage(Currency.storageKey) private var currencyRaw = Currency.code
     @Query private var expenses: [Expense]
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(BudgetAlerts.enabledKey) private var alertsOn = false
+    @State private var alertsBlocked = false
 
     var body: some View {
         ScrollView {
@@ -22,6 +24,8 @@ struct SettingsView: View {
                 ForEach(Theme.allCases) { theme in
                     themeRow(theme)
                 }
+                Text("ALERTS").font(Pixel.font(13)).foregroundStyle(Pixel.heading).padding(.top, 4)
+                alertsRow
                 Text("DATA").font(Pixel.font(13)).foregroundStyle(Pixel.heading).padding(.top, 4)
                 if let url = CSVExport.file(for: expenses) {
                     ShareLink(item: url) {
@@ -43,6 +47,42 @@ struct SettingsView: View {
             .padding(16)
         }
         .id(themeRaw + mascotRaw + currencyRaw)
+    }
+
+    private var alertsRow: some View {
+        Button {
+            if alertsOn {
+                alertsOn = false
+            } else {
+                Task {
+                    let granted = await BudgetAlerts.requestPermission()
+                    alertsOn = granted
+                    alertsBlocked = !granted
+                }
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Image(systemName: "bell.fill").font(.system(size: 15, weight: .black)).foregroundStyle(Pixel.heading)
+                    Text("BUDGET ALERTS").font(Pixel.font(12)).foregroundStyle(Pixel.ink)
+                    Spacer()
+                    Text(alertsOn ? "ON" : "OFF")
+                        .font(Pixel.font(11))
+                        .foregroundStyle(alertsOn ? Pixel.parchment : Pixel.ink)
+                        .padding(.horizontal, 10).padding(.vertical, 4)
+                        .background(alertsOn ? Pixel.green : Pixel.parchmentDark)
+                }
+                Text(alertsBlocked
+                     ? "Notifications are off for Stacks. Turn them on in the iOS Settings app."
+                     : "A heads-up when a budget reaches 80% and when it goes over.")
+                    .font(Pixel.font(11, weight: .semibold))
+                    .foregroundStyle(alertsBlocked ? Pixel.red : Pixel.dim)
+                    .multilineTextAlignment(.leading)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .pixelPanel()
+        }
+        .buttonStyle(.plain)
     }
 
     private var currencyRow: some View {

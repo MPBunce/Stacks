@@ -6,7 +6,10 @@ struct WidgetSnapshot: Codable {
         var name: String
         var spent: Double
         var limit: Double
+        /// Optional so snapshots saved by 1.1 still decode.
+        var isSavings: Bool? = nil
         var id: String { name }
+        var saves: Bool { isSavings ?? false }
         var fraction: Double { limit > 0 ? spent / limit : 0 }
     }
 
@@ -29,11 +32,11 @@ struct WidgetSnapshot: Codable {
         UserDefaults(suiteName: Self.groupID)?.set(data, forKey: Self.key)
     }
 
-    // MARK: Derived numbers (same rules as the Home screen)
+    // MARK: Derived numbers (same rules as the Home screen: savings is a goal, not spending)
 
-    var spent: Double { items.reduce(0) { $0 + $1.spent } }
-    var totalLimit: Double { items.reduce(0) { $0 + $1.limit } }
-    var base: Double { income > 0 ? income : totalLimit }
+    var spent: Double { items.filter { !$0.saves }.reduce(0) { $0 + $1.spent } }
+    var savingsGoal: Double { items.filter(\.saves).reduce(0) { $0 + $1.limit } }
+    var base: Double { income > 0 ? max(income - savingsGoal, 0) : items.filter { !$0.saves }.reduce(0) { $0 + $1.limit } }
     var remaining: Double { base - spent }
     var fraction: Double { base > 0 ? spent / base : 0 }
     var isOver: Bool { base > 0 && spent > base }
@@ -62,7 +65,7 @@ struct WidgetSnapshot: Codable {
         items: [
             .init(name: "Expenses", spent: 900, limit: 1200),
             .init(name: "Fun Money", spent: 200, limit: 750),
-            .init(name: "Savings", spent: 0, limit: 450),
+            .init(name: "Savings", spent: 0, limit: 450, isSavings: true),
         ]
     )
 }

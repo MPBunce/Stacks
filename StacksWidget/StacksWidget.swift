@@ -37,7 +37,11 @@ private extension WidgetSnapshot {
         }
     }
 
-    func barColor(_ f: Double) -> Color { f > 1 ? Pixel.red : (f > 0.8 ? Pixel.gold : Pixel.green) }
+    func barColor(_ item: Item) -> Color {
+        if item.saves { return Pixel.green }
+        let f = item.fraction
+        return f > 1 ? Pixel.red : (f > 0.8 ? Pixel.gold : Pixel.green)
+    }
 }
 
 /// Applies the user's chosen theme and mascot before anything reads `Pixel` tokens.
@@ -160,6 +164,15 @@ private struct MediumView: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text(s.isOver ? "OVER BY" : "LEFT").font(Pixel.font(10)).foregroundStyle(Pixel.dim)
                     Spacer()
+                    // Opens Stacks straight to Add Expense.
+                    Link(destination: URL(string: "stacks://add")!) {
+                        Image(systemName: "plus")
+                            .font(.system(size: 12, weight: .black))
+                            .foregroundStyle(Pixel.onAccent)
+                            .frame(width: 22, height: 22)
+                            .background(Pixel.gold)
+                    }
+                    .accessibilityLabel("Log an expense")
                     Text(abs(s.remaining).money.replacingOccurrences(of: ".00", with: ""))
                         .font(Pixel.font(18))
                         .foregroundStyle(s.isOver ? Pixel.red : Pixel.green)
@@ -172,7 +185,7 @@ private struct MediumView: View {
                             Spacer()
                             Text("\(Int((item.fraction * 100).rounded()))%").font(Pixel.font(9)).foregroundStyle(Pixel.dim)
                         }
-                        PixelMeter(progress: item.fraction, color: s.barColor(item.fraction), height: 8)
+                        PixelMeter(progress: item.fraction, color: s.barColor(item), height: 8)
                     }
                 }
             }

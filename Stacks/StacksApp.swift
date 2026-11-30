@@ -7,6 +7,6 @@ struct StacksApp: App {
         WindowGroup {
             RootView()
         }
-        .modelContainer(for: [Budget.self, Expense.self, RecurringExpense.self, Subcategory.self])
+        .modelContainer(StacksStore.container)   // shared with Siri and Shortcuts
     }
 }
