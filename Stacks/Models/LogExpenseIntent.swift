@@ -6,7 +6,7 @@ import SwiftData
 enum StacksStore {
     static let container: ModelContainer = {
         do {
-            return try ModelContainer(for: Budget.self, Expense.self, RecurringExpense.self, Subcategory.self)
+            return try ModelContainer(for: Budget.self, Expense.self, RecurringExpense.self, Subcategory.self, SavingsGoal.self)
         } catch {
             fatalError("Could not open the Stacks store: \(error)")
         }

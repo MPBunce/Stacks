@@ -18,19 +18,19 @@ struct EditBudgetView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                PixelTitle(text: "EDIT BUDGET", size: 26)
-                Text("NAME").font(Pixel.font(13)).foregroundStyle(Pixel.heading)
-                PixelField(placeholder: budget.category.title, text: $name)
-                Text("MONTHLY LIMIT").font(Pixel.font(13)).foregroundStyle(Pixel.heading)
-                PixelField(placeholder: "Monthly limit", text: $limitText, keyboard: .decimalPad)
+                TitleText(text: "Edit budget", size: 26)
+                Text("Name").font(Look.font(13)).foregroundStyle(Look.heading)
+                InputField(placeholder: budget.category.title, text: $name)
+                Text("Monthly limit").font(Look.font(13)).foregroundStyle(Look.heading)
+                InputField(placeholder: "Monthly limit", text: $limitText, keyboard: .decimalPad)
                 if let limit, income > 0 {
                     let left = income - others - limit
                     Text("That's \(Int((limit / income * 100).rounded()))% of your income. "
                          + (left >= 0 ? "\(left.money) left unassigned." : "\(abs(left).money) more than your income."))
-                        .font(Pixel.font(12, weight: .semibold))
-                        .foregroundStyle(left >= 0 ? Pixel.heading : Pixel.red)
+                        .font(Look.font(12, weight: .semibold))
+                        .foregroundStyle(left >= 0 ? Look.heading : Look.bad)
                 }
-                Button("SAVE") {
+                Button("Save") {
                     guard let limit, limit > 0 else { return }
                     let trimmed = name.trimmingCharacters(in: .whitespaces)
                     budget.name = trimmed.isEmpty ? budget.category.title : trimmed
@@ -38,7 +38,7 @@ struct EditBudgetView: View {
                     try? context.save()
                     dismiss()
                 }
-                .buttonStyle(PixelButtonStyle())
+                .buttonStyle(PrimaryButtonStyle())
                 .disabled((limit ?? 0) <= 0)
             }
             .padding(16)
@@ -68,52 +68,52 @@ struct EditRecurringView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                PixelTitle(text: "EDIT REPEAT", size: 26)
-                Text("AMOUNT").font(Pixel.font(13)).foregroundStyle(Pixel.heading)
-                PixelField(placeholder: "0.00", text: $amountText, keyboard: .decimalPad)
-                Text("NAME").font(Pixel.font(13)).foregroundStyle(Pixel.heading)
-                PixelField(placeholder: "Rent, Netflix...", text: $title)
-                Text("NOTE").font(Pixel.font(13)).foregroundStyle(Pixel.heading)
-                PixelField(placeholder: "Optional details", text: $noteText)
+                TitleText(text: "Edit repeat", size: 26)
+                Text("Amount").font(Look.font(13)).foregroundStyle(Look.heading)
+                InputField(placeholder: "0.00", text: $amountText, keyboard: .decimalPad)
+                Text("Name").font(Look.font(13)).foregroundStyle(Look.heading)
+                InputField(placeholder: "Rent, Netflix...", text: $title)
+                Text("Note").font(Look.font(13)).foregroundStyle(Look.heading)
+                InputField(placeholder: "Optional details", text: $noteText)
 
-                Text("BUDGET").font(Pixel.font(13)).foregroundStyle(Pixel.heading)
+                Text("Budget").font(Look.font(13)).foregroundStyle(Look.heading)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
                         ForEach(budgets) { b in
-                            chip(b.name.uppercased(), on: budget == b, color: b.category.color) { budget = b }
+                            chip(b.name, on: budget == b, color: b.category.color) { budget = b }
                         }
                     }
                     .padding(.trailing, 4)
                 }
 
-                Text("REPEATS").font(Pixel.font(13)).foregroundStyle(Pixel.heading)
+                Text("Repeats").font(Look.font(13)).foregroundStyle(Look.heading)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
                         ForEach(RepeatFrequency.allCases) { f in
-                            chip(f.title.uppercased(), on: frequency == f) { frequency = f }
+                            chip(f.title, on: frequency == f) { frequency = f }
                         }
                     }
                     .padding(.trailing, 4)
                 }
 
                 HStack(spacing: 10) {
-                    chip("ACTIVE", on: !paused) { paused = false }
-                    chip("PAUSED", on: paused, color: Pixel.amber) { paused = true }
+                    chip("Active", on: !paused) { paused = false }
+                    chip("Paused", on: paused, color: Look.warn) { paused = true }
                 }
                 Text(paused
                      ? "Nothing is logged while paused. When you resume, it picks up from the next date."
                      : "Next: \(item.nextDue.formatted(date: .abbreviated, time: .omitted)). Changes apply from then on; past entries stay as they are.")
-                    .font(Pixel.font(12, weight: .semibold))
-                    .foregroundStyle(Pixel.heading)
+                    .font(Look.font(12, weight: .semibold))
+                    .foregroundStyle(Look.heading)
 
-                Button("SAVE") { save() }
-                    .buttonStyle(PixelButtonStyle())
+                Button("Save") { save() }
+                    .buttonStyle(PrimaryButtonStyle())
                     .disabled((amount ?? 0) <= 0)
-                Button("STOP REPEATING") {
+                Button("Stop repeating") {
                     item.deleteWithUndo(in: context)
                     dismiss()
                 }
-                .buttonStyle(PixelButtonStyle(fill: Pixel.red, textColor: .white))
+                .buttonStyle(PrimaryButtonStyle(fill: Look.bad, textColor: .white))
             }
             .padding(16)
         }
@@ -144,15 +144,7 @@ struct EditRecurringView: View {
         dismiss()
     }
 
-    private func chip(_ label: String, on: Bool, color: Color = Pixel.green, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(label)
-                .font(Pixel.font(11))
-                .foregroundStyle(on ? Color.white : Pixel.ink)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 8)
-                .background(on ? color : Pixel.parchment)
-                .overlay(Rectangle().stroke(Pixel.woodDark, lineWidth: 3))
-        }
+    private func chip(_ label: String, on: Bool, color: Color = Look.good, action: @escaping () -> Void) -> some View {
+        Chip(label: label, on: on, color: color, action: action)
     }
 }

@@ -4,6 +4,29 @@ import SwiftData
 /// Fills an empty store with sample spending. Only runs when the app is launched with STACKS_DEMO=1
 /// (used to capture App Store screenshots); normal users never hit this.
 enum DemoData {
+    /// Debug builds can open on another tab with STACKS_TAB=save|budgets|stats (for screenshots).
+    /// Debug builds open Settings on launch with STACKS_SHEET=settings (for screenshots).
+    static var opensSettings: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.environment["STACKS_SHEET"] == "settings"
+        #else
+        return false
+        #endif
+    }
+
+    static var startTab: AppTab {
+        #if DEBUG
+        switch ProcessInfo.processInfo.environment["STACKS_TAB"] {
+        case "save": return .save
+        case "budgets": return .budgets
+        case "stats": return .stats
+        default: return .today
+        }
+        #else
+        return .today
+        #endif
+    }
+
     static func seedIfRequested(in context: ModelContext) {
         guard ProcessInfo.processInfo.environment["STACKS_DEMO"] == "1" else { return }
         let existing = (try? context.fetchCount(FetchDescriptor<Budget>())) ?? 0
@@ -24,11 +47,10 @@ enum DemoData {
             ("Games", 59.99, 3, .fun, "New release"),
             ("Dinner out", 62.40, 2, .fun, "With friends"),
             ("Coffee", 18.50, 1, .fun, ""),
-            ("Emergency fund", 150, 4, .savings, ""),
         ]
         // Earlier months, so the month switcher and trend chart have something to show.
         let older: [(String, Double, Int, BudgetCategory)] = [
-            ("Rent", 980, 35, .expenses), ("Groceries", 410, 40, .expenses), ("Concert", 120, 45, .fun), ("Savings", 300, 38, .savings),
+            ("Rent", 980, 35, .expenses), ("Groceries", 410, 40, .expenses), ("Concert", 120, 45, .fun),
             ("Rent", 980, 66, .expenses), ("Groceries", 380, 70, .expenses), ("Dinner out", 95, 62, .fun),
             ("Rent", 980, 97, .expenses), ("Groceries", 420, 100, .expenses), ("Games", 70, 95, .fun),
         ]
@@ -37,6 +59,21 @@ enum DemoData {
         }
         for (name, amount, ago, cat, note) in items {
             context.insert(Expense(title: name, amount: amount, date: day(ago), budget: b(cat), note: note))
+        }
+        // Goals and a run of weekly saves, so the Save tab shows a streak, a level and some badges.
+        let trip = SavingsGoal(name: "Japan trip", target: 2000, symbol: "airplane",
+                               deadline: cal.date(byAdding: .month, value: 5, to: .now))
+        let rainy = SavingsGoal(name: "Emergency fund", target: 3000, symbol: "shield")
+        trip.createdAt = day(120)
+        rainy.createdAt = day(120)
+        context.insert(trip)
+        context.insert(rainy)
+        let saves: [(Double, Int, SavingsGoal?)] = [
+            (50, 0, trip), (100, 7, trip), (150, 9, rainy), (40, 14, trip), (200, 21, rainy), (300, 28, trip),
+            (75, 35, nil), (250, 38, rainy), (150, 49, trip), (400, 63, rainy), (300, 70, trip), (500, 91, rainy),
+        ]
+        for (amount, ago, goal) in saves {
+            context.insert(Expense(title: goal?.name ?? "Savings", amount: amount, date: day(ago), budget: b(.savings), goal: goal))
         }
     }
 }

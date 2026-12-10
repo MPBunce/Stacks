@@ -48,7 +48,7 @@ extension Date {
     }
 }
 
-/// "‹ NOVEMBER 2026 ›" bar. Changes the app-wide month; tap the title to jump back to this month.
+/// "‹ November 2026 ›" bar. Changes the app-wide month; tap the title to jump back to this month.
 struct MonthSwitcher: View {
     @AppStorage(ViewMonth.storageKey) private var raw: Double = 0
 
@@ -64,10 +64,10 @@ struct MonthSwitcher: View {
             Spacer()
             Button { raw = 0 } label: {
                 VStack(spacing: 2) {
-                    Text(month.formatted(.dateTime.month(.wide).year()).uppercased())
-                        .font(Pixel.font(15)).foregroundStyle(Pixel.heading)
+                    Text(month.formatted(.dateTime.month(.wide).year()))
+                        .font(Look.font(15)).foregroundStyle(Look.heading)
                     if !current {
-                        Text("TAP FOR THIS MONTH").font(Pixel.font(8, weight: .bold)).foregroundStyle(Pixel.dim)
+                        Text("Tap for this month").font(Look.font(8, weight: .bold)).foregroundStyle(Look.dim)
                     }
                 }
             }
@@ -81,7 +81,7 @@ struct MonthSwitcher: View {
             .opacity(current ? 0.25 : 1)
             .accessibilityLabel("Next month")
         }
-        .foregroundStyle(Pixel.heading)
+        .foregroundStyle(Look.heading)
     }
 
     private func shift(_ delta: Int, from month: Date) {

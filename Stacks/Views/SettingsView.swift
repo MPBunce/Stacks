@@ -2,6 +2,7 @@ import SwiftData
 import SwiftUI
 
 struct SettingsView: View {
+    @AppStorage(AppStyle.storageKey) private var styleRaw = AppStyle.pixel.rawValue
     @AppStorage(Theme.storageKey) private var themeRaw = Theme.neon.rawValue
     @AppStorage(Mascot.storageKey) private var mascotRaw = Mascot.coin.rawValue
     @AppStorage(Currency.storageKey) private var currencyRaw = Currency.code
@@ -13,40 +14,41 @@ struct SettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                PixelTitle(text: "SETTINGS", size: 26)
-                Text("MASCOT").font(Pixel.font(13)).foregroundStyle(Pixel.heading)
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                    ForEach(Mascot.allCases) { mascotCell($0) }
+                TitleText(text: "Settings", size: 26)
+                SectionLabel(text: "Style")
+                StylePicker(selection: $styleRaw)
+                if AppStyle(rawValue: styleRaw) == .pixel {
+                    SectionLabel(text: "Pixel colors").padding(.top, 4)
+                    ForEach(Theme.allCases) { themeRow($0) }
+                    SectionLabel(text: "Mascot").padding(.top, 4)
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
+                        ForEach(Mascot.allCases) { mascotCell($0) }
+                    }
                 }
-                Text("CURRENCY").font(Pixel.font(13)).foregroundStyle(Pixel.heading).padding(.top, 4)
+                SectionLabel(text: "Currency").padding(.top, 4)
                 currencyRow
-                Text("LOOK").font(Pixel.font(13)).foregroundStyle(Pixel.heading).padding(.top, 4)
-                ForEach(Theme.allCases) { theme in
-                    themeRow(theme)
-                }
-                Text("ALERTS").font(Pixel.font(13)).foregroundStyle(Pixel.heading).padding(.top, 4)
+                SectionLabel(text: "Alerts").padding(.top, 4)
                 alertsRow
-                Text("DATA").font(Pixel.font(13)).foregroundStyle(Pixel.heading).padding(.top, 4)
+                SectionLabel(text: "Data").padding(.top, 4)
                 if let url = CSVExport.file(for: expenses) {
                     ShareLink(item: url) {
                         HStack {
-                            Image(systemName: "square.and.arrow.up").font(.system(size: 15, weight: .black)).foregroundStyle(Pixel.heading)
-                            Text("EXPORT CSV").font(Pixel.font(12)).foregroundStyle(Pixel.ink)
+                            Image(systemName: "square.and.arrow.up").font(.system(size: 15, weight: .bold)).foregroundStyle(Look.heading)
+                            Text("Export CSV").font(Look.font(13)).foregroundStyle(Look.ink)
                             Spacer()
-                            Text("\(expenses.count) EXPENSES").font(Pixel.font(10)).foregroundStyle(Pixel.dim)
+                            Text("\(expenses.count) entries").font(Look.font(11, weight: .medium)).foregroundStyle(Look.dim)
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .pixelPanel()
+                        .card()
                     }
                     .buttonStyle(.plain)
                 }
-                Button("DONE") { dismiss() }
-                    .buttonStyle(PixelButtonStyle())
+                Button("Done") { dismiss() }
+                    .buttonStyle(PrimaryButtonStyle())
                     .padding(.top, 8)
             }
             .padding(16)
         }
-        .id(themeRaw + mascotRaw + currencyRaw)
+        .id(styleRaw + themeRaw + mascotRaw + currencyRaw)
     }
 
     private var alertsRow: some View {
@@ -63,24 +65,24 @@ struct SettingsView: View {
         } label: {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Image(systemName: "bell.fill").font(.system(size: 15, weight: .black)).foregroundStyle(Pixel.heading)
-                    Text("BUDGET ALERTS").font(Pixel.font(12)).foregroundStyle(Pixel.ink)
+                    Image(systemName: "bell.fill").font(.system(size: 15, weight: .black)).foregroundStyle(Look.heading)
+                    Text("Budget alerts").font(Look.font(12)).foregroundStyle(Look.ink)
                     Spacer()
-                    Text(alertsOn ? "ON" : "OFF")
-                        .font(Pixel.font(11))
-                        .foregroundStyle(alertsOn ? Pixel.parchment : Pixel.ink)
+                    Text(alertsOn ? "On" : "Off")
+                        .font(Look.font(11))
+                        .foregroundStyle(alertsOn ? Look.panel : Look.ink)
                         .padding(.horizontal, 10).padding(.vertical, 4)
-                        .background(alertsOn ? Pixel.green : Pixel.parchmentDark)
+                        .background(alertsOn ? Look.good : Look.panelDim)
                 }
                 Text(alertsBlocked
                      ? "Notifications are off for Stacks. Turn them on in the iOS Settings app."
                      : "A heads-up when a budget reaches 80% and when it goes over.")
-                    .font(Pixel.font(11, weight: .semibold))
-                    .foregroundStyle(alertsBlocked ? Pixel.red : Pixel.dim)
+                    .font(Look.font(11, weight: .semibold))
+                    .foregroundStyle(alertsBlocked ? Look.bad : Look.dim)
                     .multilineTextAlignment(.leading)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .pixelPanel()
+            .card()
         }
         .buttonStyle(.plain)
     }
@@ -93,13 +95,13 @@ struct SettingsView: View {
             }
         } label: {
             HStack {
-                Text(currencyRaw).font(Pixel.font(16)).foregroundStyle(Pixel.heading)
-                Text(Currency.name(currencyRaw).uppercased()).font(Pixel.font(11)).foregroundStyle(Pixel.ink).lineLimit(1)
+                Text(currencyRaw).font(Look.font(16)).foregroundStyle(Look.heading)
+                Text(Currency.name(currencyRaw)).font(Look.font(11)).foregroundStyle(Look.ink).lineLimit(1)
                 Spacer()
-                Image(systemName: "chevron.up.chevron.down").font(.system(size: 13, weight: .black)).foregroundStyle(Pixel.dim)
+                Image(systemName: "chevron.up.chevron.down").font(.system(size: 13, weight: .black)).foregroundStyle(Look.dim)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .pixelPanel()
+            .card()
         }
     }
 
@@ -109,15 +111,15 @@ struct SettingsView: View {
             VStack(spacing: 6) {
                 PixelSprite(rows: mascot.rows(.happy), palette: mascot.palette())
                     .frame(height: 56)
-                Text(mascot.title.uppercased()).font(Pixel.font(10)).foregroundStyle(Pixel.ink)
+                Text(mascot.title).font(Look.font(10)).foregroundStyle(Look.ink)
                     .minimumScaleFactor(0.7).lineLimit(1)
             }
             .frame(maxWidth: .infinity)
-            .pixelPanel(fill: Pixel.parchmentDark, border: selected ? Pixel.green : nil)
+            .card(fill: Look.panelDim, border: selected ? Look.good : nil)
             .overlay(alignment: .topTrailing) {
                 if selected {
                     Image(systemName: "checkmark").font(.system(size: 12, weight: .black))
-                        .foregroundStyle(Pixel.green).padding(10)
+                        .foregroundStyle(Look.good).padding(10)
                 }
             }
         }
@@ -134,14 +136,14 @@ struct SettingsView: View {
                         Rectangle().fill(c).frame(width: 18, height: 28)
                     }
                 }
-                .overlay(Rectangle().stroke(Pixel.woodDark, lineWidth: 2))
-                Text(theme.title.uppercased()).font(Pixel.font(12)).foregroundStyle(Pixel.ink)
+                .overlay(RoundedRectangle(cornerRadius: 4).stroke(Look.edge, lineWidth: 2))
+                Text(theme.title).font(Look.font(12)).foregroundStyle(Look.ink)
                     .minimumScaleFactor(0.7).lineLimit(1)
                 Spacer()
-                if selected { Image(systemName: "checkmark").font(.system(size: 14, weight: .black)).foregroundStyle(Pixel.green) }
+                if selected { Image(systemName: "checkmark").font(.system(size: 14, weight: .black)).foregroundStyle(Look.good) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .pixelPanel(border: selected ? Pixel.gold : nil)
+            .card(border: selected ? Look.accent : nil)
         }
         .buttonStyle(.plain)
     }

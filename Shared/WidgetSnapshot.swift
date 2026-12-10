@@ -18,6 +18,11 @@ struct WidgetSnapshot: Codable {
     var income: Double
     var currency: String?
     var items: [Item]
+    /// Added in 1.0 (7): the style and the savings game. Optional so older snapshots still decode.
+    var style: String? = nil
+    var level: Int? = nil
+    var streak: Int? = nil
+    var totalSaved: Double? = nil
 
     static let groupID = "group.com.mpbunce.Stacks"
     private static let key = "widgetSnapshot"
@@ -45,10 +50,11 @@ struct WidgetSnapshot: Codable {
     var mood: MascotMood { isOver ? .crumbled : (fraction > 0.8 ? .worried : .happy) }
 
     var statusText: String {
+        let w = (AppStyle(rawValue: style ?? "") ?? .pixel).statusWords
         switch mood {
-        case .crumbled: "CRUMBLED"
-        case .worried: "WOBBLY"
-        case .happy: "SAFE"
+        case .crumbled: return w.over
+        case .worried: return w.close
+        case .happy: return w.good
         }
     }
 
@@ -64,8 +70,9 @@ struct WidgetSnapshot: Codable {
         theme: "neon", mascot: "coin", income: 3000, currency: "USD",
         items: [
             .init(name: "Expenses", spent: 900, limit: 1200),
-            .init(name: "Fun Money", spent: 200, limit: 750),
+            .init(name: "Fun money", spent: 200, limit: 750),
             .init(name: "Savings", spent: 0, limit: 450, isSavings: true),
-        ]
+        ],
+        style: nil, level: 4, streak: 3, totalSaved: 640
     )
 }

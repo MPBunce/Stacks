@@ -38,19 +38,14 @@ struct UndoBanner: View {
     var body: some View {
         if let message = toast.message {
             HStack {
-                Text(message.uppercased()).font(Pixel.font(12)).foregroundStyle(Pixel.parchment).lineLimit(1)
+                Text(message).font(Look.font(12)).foregroundStyle(Look.style == .pixel ? Look.panel : Look.bg).lineLimit(1)
                 Spacer()
-                Button { toast.performUndo() } label: {
-                    Text("UNDO")
-                        .font(Pixel.font(12))
-                        .foregroundStyle(Pixel.onAccent)
-                        .padding(.horizontal, 12).padding(.vertical, 6)
-                        .background(Pixel.gold)
-                        .overlay(Rectangle().stroke(Pixel.woodDark, lineWidth: 2))
-                }
+                Button("Undo") { toast.performUndo() }
+                    .buttonStyle(SmallButtonStyle())
             }
             .padding(.horizontal, 14).padding(.vertical, 10)
-            .background(Pixel.woodDark)
+            .background(Look.style == .pixel ? Look.edge : Look.ink,
+                        in: RoundedRectangle(cornerRadius: Look.style.radius, style: .continuous))
             .padding(.horizontal, 16).padding(.bottom, 10)
             .transition(.move(edge: .bottom).combined(with: .opacity))
         }

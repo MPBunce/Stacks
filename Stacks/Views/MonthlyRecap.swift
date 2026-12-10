@@ -30,47 +30,47 @@ struct MonthlyRecap: View {
 
     private var card: some View {
         let s = summary
-        let monthName = lastMonth.formatted(.dateTime.month(.wide)).uppercased()
+        let monthName = lastMonth.formatted(.dateTime.month(.wide))
         let streak = MonthSummary.streak(budgets: budgets, income: income, before: ViewMonth.currentStart)
         let biggest = budgets.filter { !$0.category.isSavings }.max { $0.spent(in: lastMonth) < $1.spent(in: lastMonth) }
         let leftover = s.remaining
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("\(monthName) RECAP").font(Pixel.font(13)).foregroundStyle(Pixel.ink)
+                Text("\(monthName) recap").font(Look.font(13)).foregroundStyle(Look.ink)
                 Spacer()
                 Button { dismiss() } label: {
-                    Image(systemName: "xmark").font(.system(size: 12, weight: .black)).foregroundStyle(Pixel.dim).padding(6)
+                    Image(systemName: "xmark").font(.system(size: 12, weight: .black)).foregroundStyle(Look.dim).padding(6)
                 }
                 .accessibilityLabel("Dismiss recap")
             }
-            Text(s.isOver ? "OVER PLAN BY \(abs(leftover).money)" : "UNDER PLAN BY \(leftover.money)")
-                .font(Pixel.font(18))
-                .foregroundStyle(s.isOver ? Pixel.red : Pixel.green)
+            Text(s.isOver ? "Over plan by \(abs(leftover).money)" : "Under plan by \(leftover.money)")
+                .font(Look.font(18))
+                .foregroundStyle(s.isOver ? Look.bad : Look.good)
                 .minimumScaleFactor(0.6).lineLimit(1)
             if let biggest, biggest.spent(in: lastMonth) > 0 {
-                line("BIGGEST", "\(biggest.name.uppercased()) · \(biggest.spent(in: lastMonth).money)")
+                line("Biggest", "\(biggest.name) · \(biggest.spent(in: lastMonth).money)")
             }
-            if s.saved > 0 { line("SAVED", s.saved.money) }
+            if s.saved > 0 { line("Saved", s.saved.money) }
             if streak > 0 {
-                line("STREAK", streak == 1 ? "1 MONTH ON PLAN" : "\(streak) MONTHS ON PLAN")
+                line("Streak", streak == 1 ? "1 month on plan" : "\(streak) months on plan")
             }
             if !s.isOver, leftover >= 1, let savings {
-                Button("MOVE \(leftover.money) TO \(savings.name.uppercased())") {
+                Button("Move \(leftover.money) to \(savings.name)") {
                     moveLeftover(leftover, to: savings)
                 }
-                .buttonStyle(PixelButtonStyle())
+                .buttonStyle(PrimaryButtonStyle())
                 .padding(.top, 4)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .pixelPanel(border: s.isOver ? Pixel.red : Pixel.green)
+        .card(border: s.isOver ? Look.bad : Look.good)
     }
 
     private func line(_ label: String, _ value: String) -> some View {
         HStack {
-            Text(label).font(Pixel.font(10)).foregroundStyle(Pixel.dim)
+            Text(label).font(Look.font(10)).foregroundStyle(Look.dim)
             Spacer()
-            Text(value).font(Pixel.font(11)).foregroundStyle(Pixel.ink).lineLimit(1).minimumScaleFactor(0.7)
+            Text(value).font(Look.font(11)).foregroundStyle(Look.ink).lineLimit(1).minimumScaleFactor(0.7)
         }
     }
 

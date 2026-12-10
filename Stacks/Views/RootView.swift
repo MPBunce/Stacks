@@ -1,40 +1,44 @@
 import SwiftData
 import SwiftUI
 
-private enum Tab: CaseIterable {
-    case budgets, home, insights
+enum AppTab: CaseIterable {
+    case today, save, budgets, stats
 
     var title: String {
         switch self {
-        case .budgets: "BUDGETS"
-        case .home: "HOME"
-        case .insights: "STATS"
+        case .today: "Today"
+        case .save: "Save"
+        case .budgets: "Budgets"
+        case .stats: "Stats"
         }
     }
 
     var headerTitle: String {
         switch self {
-        case .budgets: "BUDGETS"
-        case .home: "STACKS"
-        case .insights: "STATS"
+        case .today: "Stacks"
+        case .save: Look.style.vaultName
+        case .budgets: "Budgets"
+        case .stats: "Stats"
         }
     }
 
     var icon: String {
         switch self {
+        case .today: "house.fill"
+        case .save: "banknote.fill"
         case .budgets: "list.bullet.rectangle.fill"
-        case .home: "house.fill"
-        case .insights: "chart.bar.fill"
+        case .stats: "chart.bar.fill"
         }
     }
 }
 
 struct RootView: View {
-    @State private var tab: Tab = .home
+    @State private var tab: AppTab = DemoData.startTab
     @State private var showAdd = false
-    @State private var showSettings = false
+    @State private var showSettings = DemoData.opensSettings
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(AppStyle.storageKey) private var styleRaw = AppStyle.pixel.rawValue
     @AppStorage(Theme.storageKey) private var themeRaw = Theme.neon.rawValue
     @AppStorage(Mascot.storageKey) private var mascotRaw = Mascot.coin.rawValue
     @AppStorage(Currency.storageKey) private var currencyRaw = Currency.code
@@ -42,46 +46,52 @@ struct RootView: View {
     @AppStorage(IncomeStore.key) private var income: Double = 0
     @Query(sort: \Budget.createdAt) private var budgets: [Budget]
     @Query private var expenses: [Expense]
+    @Query private var goals: [SavingsGoal]
+    @State private var rewards = RewardCenter.shared
 
     /// Changes whenever something the widgets show changes.
     private var widgetKey: String {
         let cal = Calendar.current
         let spent = expenses.filter { cal.isDate($0.date, equalTo: .now, toGranularity: .month) }.reduce(0) { $0 + $1.amount }
-        return "\(themeRaw)|\(mascotRaw)|\(currencyRaw)|\(income)|\(spent)|\(budgets.map { "\($0.name):\($0.limit):\($0.spentThisMonth)" })"
+        return "\(styleRaw)|\(themeRaw)|\(mascotRaw)|\(currencyRaw)|\(income)|\(spent)|\(expenses.count)|\(budgets.map { "\($0.name):\($0.limit)" })"
     }
 
     var body: some View {
         VStack(spacing: 0) {
             header
             ZStack {
-                PixelBackground()
+                StyleBackground()
                 Group {
                     switch tab {
+                    case .today: NavigationStack { TodayView(openSave: { tab = .save }) }
+                    case .save: NavigationStack { VaultView() }
                     case .budgets: NavigationStack { BudgetsView() }
-                    case .home: NavigationStack { HomeView() }
-                    case .insights: NavigationStack { InsightsView() }
+                    case .stats: NavigationStack { StatsView() }
                     }
                 }
                 .frame(maxWidth: 680)   // keeps iPad layouts phone-width instead of stretched
             }
             // In the layout, not an overlay: an overlay above the NavigationStack draws on top
             // but lets taps fall through to the screen underneath.
-            UndoBanner()
-                .padding(.top, 8)
-                .background(PixelBackground())
+            VStack(spacing: 0) {
+                RewardBanner()
+                UndoBanner()
+            }
+            .padding(.top, 8)
+            .background(StyleBackground())
             tabBar
         }
         .environment(\.viewMonth, ViewMonth.resolve(viewMonthRaw))
-        .id(themeRaw + mascotRaw + currencyRaw)   // rebuild everything when the theme changes
-        .tint(Pixel.gold)
-        .preferredColorScheme((Theme(rawValue: themeRaw) ?? .neon).isLight ? .light : .dark)
+        .id(styleRaw + themeRaw + mascotRaw + currencyRaw)   // rebuild everything when the look changes
+        .styled()
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .task {
             DemoData.seedIfRequested(in: context)
             RecurringEngine.process(in: context)
         }
         .task(id: widgetKey) {
-            SnapshotWriter.write(budgets: budgets, expenses: expenses, income: income, theme: themeRaw, mascot: mascotRaw, currency: currencyRaw)
+            let game = GameState.make(budgets: budgets, goals: goals, income: income)
+            SnapshotWriter.write(budgets: budgets, expenses: expenses, income: income, game: game)
             BudgetAlerts.check(budgets)
         }
         .onOpenURL { url in
@@ -92,84 +102,116 @@ struct RootView: View {
             if phase == .active { RecurringEngine.process(in: context) }
         }
         .sheet(isPresented: $showSettings) {
-            SettingsView().presentationBackground { PixelBackground() }
+            SettingsView().presentationBackground { StyleBackground() }.styled()
         }
         .sheet(isPresented: $showAdd) {
-            AddExpenseView()
-                .presentationBackground { PixelBackground() }
+            AddEntryView(startSaving: tab == .save).presentationBackground { StyleBackground() }.styled()
+        }
+        .sheet(item: $rewards.levelUp) { reward in
+            LevelUpView(reward: reward)
+                .presentationDetents([.medium, .large])
+                .presentationBackground { StyleBackground() }
+                .styled()
         }
     }
 
     /// Fixed header: settings, screen title and add button. Content scrolls underneath it, never over it.
     private var header: some View {
         HStack {
-            settingsButton
+            iconButton("gearshape.fill", label: "Settings", filled: false) { showSettings = true }
             Spacer()
-            PixelTitle(text: tab.headerTitle, size: 22)
+            TitleText(text: tab.headerTitle, size: 24)
             Spacer()
-            addButton
+            iconButton("plus", label: tab == .save ? "Add a save" : "Add an expense", filled: true) { showAdd = true }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 6)
-        .background(Pixel.grass.ignoresSafeArea(edges: .top))
-        .overlay(alignment: .bottom) {
-            HStack(spacing: 2) {
-                Rectangle().fill(Pixel.woodDark).frame(width: 16, height: 4)
-                Rectangle().fill(Pixel.woodDark.opacity(0.45)).frame(height: 2)
-                Rectangle().fill(Pixel.woodDark).frame(width: 4, height: 4)
-            }
-        }
+        .background(Look.bg.ignoresSafeArea(edges: .top))
+        .overlay(alignment: .bottom) { headerRule }
         .zIndex(1)
     }
 
-    /// Gold "+" for logging spending.
-    private var addButton: some View {
-        Button { showAdd = true } label: {
-            Image(systemName: "plus")
-                .font(.system(size: 17, weight: .black))
-                .foregroundStyle(Pixel.onAccent)
-                .frame(width: 36, height: 36)
-                .background(Pixel.gold)
-                .overlay(alignment: .bottom) { Rectangle().fill(Color.black.opacity(0.3)).frame(height: 3) }
+    @ViewBuilder private var headerRule: some View {
+        switch Look.style {
+        case .pixel:
+            HStack(spacing: 2) {
+                Rectangle().fill(Look.edge).frame(width: 16, height: 4)
+                Rectangle().fill(Look.edge.opacity(0.45)).frame(height: 2)
+                Rectangle().fill(Look.edge).frame(width: 4, height: 4)
+            }
+        case .brutalist:
+            Rectangle().fill(Look.edge).frame(height: 3)
+        case .ledger:
+            VStack(spacing: 2) {
+                Rectangle().fill(Look.extra1).frame(height: 1)
+                Rectangle().fill(Look.extra1).frame(height: 1)
+            }
+        case .receipt:
+            Rectangle().stroke(style: StrokeStyle(lineWidth: 1, dash: [4, 3])).foregroundStyle(Look.dim).frame(height: 1)
+        default:
+            Rectangle().fill(Look.edge.opacity(0.5)).frame(height: 0.5)
         }
-        .accessibilityLabel("Add expense")
     }
 
-    /// Gear in the top-left corner for settings.
-    private var settingsButton: some View {
-        Button { showSettings = true } label: {
-            Image(systemName: "gearshape.fill")
-                .font(.system(size: 18, weight: .black))
-                .foregroundStyle(Pixel.heading)
+    private func iconButton(_ symbol: String, label: String, filled: Bool, action: @escaping () -> Void) -> some View {
+        let s = Look.style
+        return Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 17, weight: s == .pixel || s == .brutalist ? .black : .semibold))
+                .foregroundStyle(filled ? Look.onAccent : Look.heading)
                 .frame(width: 36, height: 36)
+                .background(filled ? Look.accent : .clear, in: RoundedRectangle(cornerRadius: s.radius > 0 ? 18 : 0))
+                .overlay {
+                    if filled, s == .brutalist { Rectangle().strokeBorder(Color.black, lineWidth: 3) }
+                    if filled, s == .y2k { Circle().strokeBorder(Look.edge, lineWidth: 2) }
+                }
         }
-        .accessibilityLabel("Settings")
+        .accessibilityLabel(label)
     }
 
     private var tabBar: some View {
-        HStack(spacing: 8) {
-            ForEach(Tab.allCases, id: \.self) { tabButton($0) }
+        HStack(spacing: 4) {
+            ForEach(AppTab.allCases, id: \.self) { tabButton($0) }
         }
         .padding(.horizontal, 12)
         .padding(.top, 8)
         .padding(.bottom, 2)
-        .background(Pixel.wood.ignoresSafeArea(edges: .bottom))
+        .background(Look.frame.ignoresSafeArea(edges: .bottom))
+        .overlay(alignment: .top) {
+            if Look.style != .pixel {
+                Rectangle().fill(Look.edge.opacity(Look.style == .brutalist ? 1 : 0.5))
+                    .frame(height: Look.style == .brutalist ? 3 : 0.5)
+            }
+        }
     }
 
-    private func tabButton(_ t: Tab) -> some View {
+    private func tabButton(_ t: AppTab) -> some View {
         let selected = tab == t
+        let base = Look.style == .pixel ? Look.onFrame : Look.ink
         return Button { tab = t } label: {
             VStack(spacing: 3) {
-                Image(systemName: t.icon).font(.system(size: 17, weight: .heavy))
-                Text(t.title).font(Pixel.font(9))
+                Image(systemName: t.icon).font(.system(size: 17, weight: .bold))
+                Text(t.title).font(Look.font(10))
             }
-            .foregroundStyle(selected ? Pixel.onFrame : Pixel.onFrame.opacity(0.78))
+            .foregroundStyle(selected ? (Look.style == .pixel ? base : Look.accentOnBg) : base.opacity(0.55))
             .frame(maxWidth: .infinity)
             .padding(.vertical, 6)
             .overlay(alignment: .top) {
-                Rectangle().fill(selected ? Pixel.gold : Color.clear).frame(width: 28, height: 4)
+                Rectangle().fill(selected ? Look.accent : Color.clear)
+                    .frame(width: 28, height: Look.style == .pixel ? 4 : 2)
                     .offset(y: -8)
             }
+        }
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+extension Look {
+    /// The accent when it reads as text on the background; otherwise ink.
+    static var accentOnBg: Color {
+        switch style {
+        case .brutalist, .y2k, .receipt: ink
+        default: accent
         }
     }
 }

@@ -172,14 +172,14 @@ struct SpeechBubble: View {
 
     var body: some View {
         Text(text)
-            .font(Pixel.font(14))
-            .foregroundStyle(Pixel.ink)
+            .font(Look.font(14))
+            .foregroundStyle(Look.ink)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
-            .background(Pixel.field)
+            .background(Look.field)
             .overlay(alignment: .bottom) {
-                Rectangle().fill(Pixel.field)
+                Rectangle().fill(Look.field)
                     .frame(width: 10, height: 10)
                     .rotationEffect(.degrees(45))
                     .offset(y: 5)

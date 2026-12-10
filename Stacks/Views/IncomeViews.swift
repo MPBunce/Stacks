@@ -53,19 +53,19 @@ struct IncomeEditorView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            PixelTitle(text: "MONTHLY INCOME", size: 24)
+            TitleText(text: "Monthly income", size: 24)
             Text("Your take-home pay each month. If you change it, your budgets scale to match.")
-                .font(Pixel.font(12, weight: .semibold))
-                .foregroundStyle(Pixel.heading)
-            PixelField(placeholder: "0.00", text: $text, keyboard: .decimalPad)
-            Button("SAVE") {
+                .font(Look.font(12, weight: .semibold))
+                .foregroundStyle(Look.heading)
+            InputField(placeholder: "0.00", text: $text, keyboard: .decimalPad)
+            Button("Save") {
                 if let value {
                     rescaleBudgets(to: value)
                     income = value
                     dismiss()
                 }
             }
-            .buttonStyle(PixelButtonStyle())
+            .buttonStyle(PrimaryButtonStyle())
             .disabled(value == nil)
             Spacer()
         }
@@ -88,49 +88,42 @@ struct IncomeCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("MONTHLY INCOME").font(Pixel.font(12)).foregroundStyle(Pixel.dim)
+                Text("Monthly income").font(Look.font(12)).foregroundStyle(Look.dim)
                 Spacer()
-                Button { showEditor = true } label: {
-                    Text(income > 0 ? "EDIT" : "SET")
-                        .font(Pixel.font(12))
-                        .foregroundStyle(Pixel.onAccent)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(Pixel.gold)
-                        .overlay(Rectangle().stroke(Pixel.woodDark, lineWidth: 2))
-                }
+                Button(income > 0 ? "Edit" : "Set") { showEditor = true }
+                    .buttonStyle(SmallButtonStyle())
             }
             Text(income > 0 ? income.money : "Not set yet")
-                .font(Pixel.font(26))
-                .foregroundStyle(income > 0 ? Pixel.green : Pixel.dim)
+                .font(Look.font(26))
+                .foregroundStyle(income > 0 ? Look.good : Look.dim)
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
 
             if income > 0 {
-                PixelBar(progress: allocated / income, neutral: true)
+                ProgressBar(progress: allocated / income, neutral: true)
                 HStack {
-                    Text("ALLOCATED \(allocated.money)")
-                        .foregroundStyle(Pixel.dim)
+                    Text("Allocated \(allocated.money)")
+                        .foregroundStyle(Look.dim)
                     Spacer()
                     if unassigned >= 0 {
-                        Text("UNASSIGNED \(unassigned.money)").foregroundStyle(Pixel.green)
+                        Text("Unassigned \(unassigned.money)").foregroundStyle(Look.good)
                     } else {
-                        Text("OVER BY \(abs(unassigned).money)").foregroundStyle(Pixel.red)
+                        Text("Over by \(abs(unassigned).money)").foregroundStyle(Look.bad)
                     }
                 }
-                .font(Pixel.font(10))
+                .font(Look.font(10))
             } else {
                 Text("Set your income and Stacks will size your budgets from it.")
-                    .font(Pixel.font(12, weight: .semibold))
-                    .foregroundStyle(Pixel.dim)
+                    .font(Look.font(12, weight: .semibold))
+                    .foregroundStyle(Look.dim)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .pixelPanel()
+        .card()
         .sheet(isPresented: $showEditor) {
             IncomeEditorView()
                 .presentationDetents([.medium])
-                .presentationBackground { PixelBackground() }
+                .presentationBackground { StyleBackground() }.styled()
         }
     }
 }

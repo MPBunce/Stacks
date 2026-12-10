@@ -74,7 +74,7 @@ enum Sprites {
         ".....GG.....",
     ]
 
-    static var gold: [Character: Color] { Pixel.coin }
+    static var gold: [Character: Color] { Look.coin }
 
     static let ash: [Character: Color] = [
         "o": Color(white: 0.18),
@@ -111,8 +111,8 @@ struct CoinTower: View {
 
     private var ground: some View {
         HStack(spacing: 4) {
-            Rectangle().fill(Pixel.groundTop).frame(width: 130, height: 6)
-            Rectangle().fill(Pixel.groundTop).frame(width: 36, height: 6).opacity(0.5)
+            Rectangle().fill(Look.groundTop).frame(width: 130, height: 6)
+            Rectangle().fill(Look.groundTop).frame(width: 36, height: 6).opacity(0.5)
         }
     }
 

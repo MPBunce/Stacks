@@ -4,7 +4,8 @@ import WidgetKit
 
 /// Pushes the current numbers to the widgets through the shared app group.
 enum SnapshotWriter {
-    static func write(budgets: [Budget], expenses: [Expense], income: Double, theme: String, mascot: String, currency: String) {
+    static func write(budgets: [Budget], expenses: [Expense], income: Double, game: SaveGame) {
+        let d = UserDefaults.standard
         let cal = Calendar.current
         let items = budgets.map { budget in
             let spent = expenses
@@ -12,7 +13,13 @@ enum SnapshotWriter {
                 .reduce(0) { $0 + $1.amount }
             return WidgetSnapshot.Item(name: budget.name, spent: spent, limit: budget.limit, isSavings: budget.category.isSavings)
         }
-        WidgetSnapshot(theme: theme, mascot: mascot, income: income, currency: currency, items: items).save()
+        WidgetSnapshot(theme: d.string(forKey: Theme.storageKey) ?? Theme.neon.rawValue,
+                       mascot: d.string(forKey: Mascot.storageKey) ?? Mascot.coin.rawValue,
+                       income: income,
+                       currency: d.string(forKey: Currency.storageKey) ?? Currency.code,
+                       items: items,
+                       style: d.string(forKey: AppStyle.storageKey) ?? AppStyle.pixel.rawValue,
+                       level: game.level, streak: game.streak, totalSaved: game.total).save()
         WidgetCenter.shared.reloadAllTimelines()
     }
 
@@ -21,11 +28,9 @@ enum SnapshotWriter {
     static func refresh(context: ModelContext) {
         let budgets = (try? context.fetch(FetchDescriptor<Budget>(sortBy: [SortDescriptor(\.createdAt)]))) ?? []
         let expenses = (try? context.fetch(FetchDescriptor<Expense>())) ?? []
-        let d = UserDefaults.standard
-        write(budgets: budgets, expenses: expenses,
-              income: d.double(forKey: IncomeStore.key),
-              theme: d.string(forKey: Theme.storageKey) ?? Theme.neon.rawValue,
-              mascot: d.string(forKey: Mascot.storageKey) ?? Mascot.coin.rawValue,
-              currency: d.string(forKey: Currency.storageKey) ?? Currency.code)
+        let goals = (try? context.fetch(FetchDescriptor<SavingsGoal>())) ?? []
+        let income = UserDefaults.standard.double(forKey: IncomeStore.key)
+        write(budgets: budgets, expenses: expenses, income: income,
+              game: GameState.make(budgets: budgets, goals: goals, income: income))
     }
 }
