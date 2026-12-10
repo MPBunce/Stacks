@@ -77,7 +77,8 @@ struct RootView: View {
                 RewardBanner()
                 UndoBanner()
             }
-            .padding(.top, 8)
+            // No padding here: when both banners are hidden this collapses to zero height,
+            // so no strip shows above the tab bar.
             .background(StyleBackground())
             tabBar
         }

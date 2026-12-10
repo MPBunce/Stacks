@@ -39,13 +39,10 @@ enum DemoData {
         let cal = Calendar.current
         func day(_ ago: Int) -> Date { cal.date(byAdding: .day, value: -ago, to: .now) ?? .now }
         let items: [(String, Double, Int, BudgetCategory, String)] = [
-            ("Rent", 980, 6, .expenses, "Due on the 1st"),
-            ("Groceries", 142.30, 5, .expenses, "Weekly shop"),
-            ("Electric", 64.20, 4, .expenses, ""),
-            ("Gas", 48, 3, .expenses, ""),
-            ("Phone", 55, 2, .expenses, ""),
-            ("Games", 59.99, 3, .fun, "New release"),
-            ("Dinner out", 62.40, 2, .fun, "With friends"),
+            ("Rent share", 520, 6, .expenses, "Due on the 1st"),
+            ("Groceries", 86.40, 5, .expenses, "Weekly shop"),
+            ("Gas", 38, 3, .expenses, ""),
+            ("Dinner out", 42.50, 2, .fun, "With friends"),
             ("Coffee", 18.50, 1, .fun, ""),
         ]
         // Earlier months, so the month switcher and trend chart have something to show.

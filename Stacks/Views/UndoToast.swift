@@ -46,7 +46,7 @@ struct UndoBanner: View {
             .padding(.horizontal, 14).padding(.vertical, 10)
             .background(Look.style == .pixel ? Look.edge : Look.ink,
                         in: RoundedRectangle(cornerRadius: Look.style.radius, style: .continuous))
-            .padding(.horizontal, 16).padding(.bottom, 10)
+            .padding(.horizontal, 16).padding(.vertical, 8)
             .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
