@@ -4,6 +4,8 @@ import Foundation
 struct SaveEvent {
     var date: Date
     var amount: Double
+    /// Money saved by skipping a buy in the "Should I buy it?" check.
+    var skipped = false
 }
 
 /// A badge to earn by saving. `value` counts up toward `target`.
@@ -50,6 +52,8 @@ struct SaveGame {
     let monthsOnPlan: Int
     let goalsSet: Int
     let goalsDone: Int
+    /// Buys skipped (and saved instead) through the "Should I buy it?" check.
+    let skips: Int
     let xp: Int
 
     static let xpPerWeek = 50
@@ -67,6 +71,7 @@ struct SaveGame {
         total = real.reduce(0) { $0 + $1.amount }
         biggest = real.map(\.amount).max() ?? 0
         saveCount = real.count
+        skips = real.filter(\.skipped).count
         self.monthsOnPlan = monthsOnPlan
         self.goalsSet = goalsSet
         self.goalsDone = goalsDone
@@ -146,6 +151,7 @@ struct SaveGame {
             Badge(id: "goal3", title: "Hat trick", detail: "Reach 3 goals", symbol: "trophy", value: Double(goalsDone), target: 3),
             Badge(id: "plan1", title: "On plan", detail: "Finish a month within plan", symbol: "checkmark.seal", value: Double(monthsOnPlan), target: 1),
             Badge(id: "plan6", title: "Steady hands", detail: "Finish 6 months within plan", symbol: "shield", value: Double(monthsOnPlan), target: 6),
+            Badge(id: "skip3", title: "Willpower", detail: "Skip 3 buys and save the money instead", symbol: "hand.raised", value: Double(skips), target: 3),
             Badge(id: "lv5", title: "Level 5", detail: "Reach level 5", symbol: "star", value: lv, target: 5),
             Badge(id: "lv10", title: "Level 10", detail: "Reach level 10", symbol: "star.circle", value: lv, target: 10),
         ]

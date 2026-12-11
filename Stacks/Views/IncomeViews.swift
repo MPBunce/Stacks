@@ -76,14 +76,38 @@ struct IncomeEditorView: View {
 
 // MARK: - Card
 
-/// Income plus how much of it the budgets have claimed.
+/// Income plus how much of it the budgets have claimed, nudging toward every dollar having a job.
 struct IncomeCard: View {
     @AppStorage(IncomeStore.key) private var income: Double = 0
     @Query private var budgets: [Budget]
+    @Environment(\.modelContext) private var context
     @State private var showEditor = false
 
     private var allocated: Double { budgets.reduce(0) { $0 + $1.limit } }
     private var unassigned: Double { income - allocated }
+
+    /// Zero-based budgeting: income minus budgets should come to zero.
+    @ViewBuilder private var everyDollar: some View {
+        if unassigned >= 1 {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("\(unassigned.money) doesn't have a job yet. Give every dollar one, and saving it earns XP.")
+                    .font(Look.font(12, weight: .medium)).foregroundStyle(Look.ink)
+                Button("Give it to Savings") {
+                    let savings = GameState.savingsBudget(in: context, budgets: budgets)
+                    savings.limit += unassigned
+                    try? context.save()
+                }
+                .buttonStyle(SmallButtonStyle())
+            }
+            .padding(.top, 4)
+        } else if unassigned <= -1 {
+            Text("Your budgets plan for more than you earn. Lower one until this is back to zero.")
+                .font(Look.font(12, weight: .medium)).foregroundStyle(Look.bad)
+        } else {
+            Label("Every dollar has a job", systemImage: "checkmark.circle.fill")
+                .font(Look.font(12)).foregroundStyle(Look.good)
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -112,6 +136,7 @@ struct IncomeCard: View {
                     }
                 }
                 .font(Look.font(10))
+                everyDollar
             } else {
                 Text("Set your income and Stacks will size your budgets from it.")
                     .font(Look.font(12, weight: .semibold))

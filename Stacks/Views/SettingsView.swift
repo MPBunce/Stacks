@@ -6,7 +6,6 @@ struct SettingsView: View {
     @AppStorage(Theme.storageKey) private var themeRaw = Theme.neon.rawValue
     @AppStorage(Mascot.storageKey) private var mascotRaw = Mascot.coin.rawValue
     @AppStorage(Currency.storageKey) private var currencyRaw = Currency.code
-    @Query private var expenses: [Expense]
     @Environment(\.dismiss) private var dismiss
     @AppStorage(BudgetAlerts.enabledKey) private var alertsOn = false
     @State private var alertsBlocked = false
@@ -30,18 +29,7 @@ struct SettingsView: View {
                 SectionLabel(text: "Alerts").padding(.top, 4)
                 alertsRow
                 SectionLabel(text: "Data").padding(.top, 4)
-                if let url = CSVExport.file(for: expenses) {
-                    ShareLink(item: url) {
-                        HStack {
-                            Image(systemName: "square.and.arrow.up").font(.system(size: 15, weight: .bold)).foregroundStyle(Look.heading)
-                            Text("Export CSV").font(Look.font(13)).foregroundStyle(Look.ink)
-                            Spacer()
-                            Text("\(expenses.count) entries").font(Look.font(11, weight: .medium)).foregroundStyle(Look.dim)
-                        }
-                        .card()
-                    }
-                    .buttonStyle(.plain)
-                }
+                DataSection()
                 Button("Done") { dismiss() }
                     .buttonStyle(PrimaryButtonStyle())
                     .padding(.top, 8)

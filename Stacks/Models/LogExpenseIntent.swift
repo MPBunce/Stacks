@@ -5,9 +5,14 @@ import SwiftData
 /// Nil if it couldn't be opened (for example a full disk); callers show an error instead of crashing.
 @MainActor
 enum StacksStore {
+    /// Synced through the user's own iCloud (private CloudKit database) when they're signed in;
+    /// otherwise it works exactly as before, on this device only.
     static let load: Result<ModelContainer, Error> = Result {
-        try ModelContainer(for: Budget.self, Expense.self, RecurringExpense.self, Subcategory.self, SavingsGoal.self)
+        try ModelContainer(for: Budget.self, Expense.self, RecurringExpense.self, Subcategory.self, SavingsGoal.self,
+                           configurations: ModelConfiguration(cloudKitDatabase: .private("iCloud.com.mpbunce.Stacks")))
     }
+    /// Whether an Apple Account with iCloud is signed in on this device, so sync can run.
+    static var iCloudAvailable: Bool { FileManager.default.ubiquityIdentityToken != nil }
     static var container: ModelContainer? { try? load.get() }
 }
 

@@ -22,7 +22,7 @@ struct BudgetDetailView: View {
     private var isLastSavings: Bool { budget.category.isSavings && otherSavings == nil }
 
     private var expenses: [Expense] {
-        budget.expenses.filter { $0.date.isInMonth(of: month) }.sorted { $0.date > $1.date }
+        budget.expenseList.filter { $0.date.isInMonth(of: month) }.sorted { $0.date > $1.date }
     }
 
     var body: some View {
@@ -132,7 +132,7 @@ struct BudgetDetailView: View {
                             isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
                 if budget.category.isSavings, let keep = otherSavings {
-                    for save in budget.expenses { save.budget = keep }
+                    for save in budget.expenseList { save.budget = keep }
                 }
                 context.delete(budget)
                 dismiss()

@@ -5,6 +5,7 @@ import SwiftUI
 /// and an offer to move what was left over into Savings.
 struct MonthlyRecap: View {
     @Query(sort: \Budget.createdAt) private var budgets: [Budget]
+    @Query(sort: \SavingsGoal.createdAt) private var goals: [SavingsGoal]
     @Environment(\.modelContext) private var context
     @AppStorage(IncomeStore.key) private var income: Double = 0
     @AppStorage("recapDismissed") private var dismissedMonth: Double = 0
@@ -54,12 +55,11 @@ struct MonthlyRecap: View {
             if streak > 0 {
                 line("Streak", streak == 1 ? "1 month on plan" : "\(streak) months on plan")
             }
-            if !s.isOver, leftover >= 1, let savings {
-                Button("Move \(leftover.money) to \(savings.name)") {
-                    moveLeftover(leftover, to: savings)
-                }
-                .buttonStyle(PrimaryButtonStyle())
-                .padding(.top, 4)
+            if !s.isOver, leftover >= 1 {
+                Text("Give your leftover a job: stash it and earn XP.")
+                    .font(Look.font(12, weight: .medium)).foregroundStyle(Look.dim).padding(.top, 4)
+                Button("Stash \(leftover.money) in \(savings?.name ?? "Savings")") { moveLeftover(leftover) }
+                    .buttonStyle(PrimaryButtonStyle())
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -75,12 +75,12 @@ struct MonthlyRecap: View {
     }
 
     /// Logged on the last day of last month, so it counts toward that month's savings.
-    private func moveLeftover(_ amount: Double, to savings: Budget) {
+    private func moveLeftover(_ amount: Double) {
         let cal = Calendar.current
         let lastDay = cal.date(byAdding: DateComponents(day: -1, hour: 12), to: ViewMonth.currentStart) ?? lastMonth
-        let name = "Leftover from " + lastMonth.formatted(.dateTime.month(.wide))
-        context.insert(Expense(title: name, amount: amount.rounded(toPlaces: 2), date: lastDay, budget: savings))
-        try? context.save()
+        let note = "Leftover from " + lastMonth.formatted(.dateTime.month(.wide))
+        SaveRecorder.record(amount.rounded(toPlaces: 2), goal: nil, note: note, date: lastDay,
+                            budgets: budgets, goals: goals, income: income, in: context)
         dismiss()
     }
 

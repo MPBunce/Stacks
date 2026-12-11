@@ -276,22 +276,14 @@ struct AddEntryView: View {
 
     /// Puts money in savings and hands out whatever it earned.
     private func saveMoney(_ amount: Double, note: String) {
-        let savings = GameState.savingsBudget(in: context, budgets: budgets)
-        let name = goalSelected?.name ?? "Savings"
         if let editing {
+            let savings = GameState.savingsBudget(in: context, budgets: budgets)
+            let name = goalSelected?.name ?? "Savings"
             (editing.amount, editing.title, editing.note, editing.date) = (amount, name, note, date)
             (editing.budget, editing.subcategory, editing.goal) = (savings, nil, goalSelected)
             return
         }
-        let months = GameState.monthsOnPlan(budgets: budgets, income: income)
-        let saves = GameState.saves(in: budgets)
-        let doneBefore = goals.filter(\.isDone).count
-        let finishes = goalSelected.map { !$0.isDone && $0.saved + amount >= $0.target } ?? false
-        let before = SaveGame(saves: saves, monthsOnPlan: months, goalsSet: goals.count, goalsDone: doneBefore,
-                              currency: Currency.code)
-        let after = SaveGame(saves: saves + [SaveEvent(date: date, amount: amount)], monthsOnPlan: months,
-                             goalsSet: goals.count, goalsDone: doneBefore + (finishes ? 1 : 0), currency: Currency.code)
-        context.insert(Expense(title: name, amount: amount, date: date, budget: savings, note: note, goal: goalSelected))
-        RewardCenter.shared.award(before: before, after: after, goalDone: finishes ? goalSelected?.name : nil)
+        SaveRecorder.record(amount, goal: goalSelected, note: note, date: date,
+                            budgets: budgets, goals: goals, income: income, in: context)
     }
 }

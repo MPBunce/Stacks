@@ -73,7 +73,7 @@ extension Expense {
 extension Subcategory {
     func deleteWithUndo(in context: ModelContext) {
         let (name, limit, createdAt, budget) = (self.name, self.limit, self.createdAt, self.budget)
-        let expenses = self.expenses, recurring = self.recurring
+        let expenses = self.expenseList, recurring = self.recurringList
         context.delete(self)
         try? context.save()
         withAnimation {

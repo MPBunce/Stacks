@@ -4,14 +4,19 @@ import SwiftUI
 /// Something to save toward, like a trip or an emergency fund. Saves count toward it when they're tagged with it.
 @Model
 final class SavingsGoal {
-    var name: String
-    var target: Double
-    var symbol: String
-    var createdAt: Date
+    var name: String = ""
+    var target: Double = 0
+    var symbol: String = "star"
+    var createdAt: Date = Date.now
     var deadline: Date?
+    /// A debt to pay down instead of a pot to fill. `target` is the balance owed when it was added.
+    var isDebt: Bool = false
+    /// Yearly interest rate in percent, for debts. Used to pick the payoff order and show interest cost.
+    var apr: Double = 0
 
     @Relationship(deleteRule: .nullify, inverse: \Expense.goal)
-    var saves: [Expense] = []
+    var saves: [Expense]? = []
+    var saveList: [Expense] { saves ?? [] }
 
     init(name: String, target: Double, symbol: String = "star", deadline: Date? = nil) {
         self.name = name
@@ -21,7 +26,7 @@ final class SavingsGoal {
         self.deadline = deadline
     }
 
-    var saved: Double { saves.reduce(0) { $0 + $1.amount } }
+    var saved: Double { saveList.reduce(0) { $0 + $1.amount } }
     var progress: Double { target > 0 ? saved / target : 0 }
     var isDone: Bool { target > 0 && saved >= target }
     var remaining: Double { max(target - saved, 0) }
@@ -50,9 +55,12 @@ enum GameState {
     /// Every expense in a Savings budget counts as a save.
     static func saves(in budgets: [Budget]) -> [SaveEvent] {
         budgets.filter { $0.category.isSavings }
-            .flatMap(\.expenses)
-            .map { SaveEvent(date: $0.date, amount: $0.amount) }
+            .flatMap(\.expenseList)
+            .map { SaveEvent(date: $0.date, amount: $0.amount, skipped: $0.note.hasPrefix(skipNote)) }
     }
+
+    /// Notes on saves made by skipping a buy in the "Should I buy it?" check start with this.
+    static let skipNote = "Skipped:"
 
     /// Finished months (up to two years back) that had activity and stayed within plan.
     /// One pass over the history: the plan (what's spendable) is the same every month,
@@ -68,7 +76,7 @@ enum GameState {
 
         var spent: [Date: Double] = [:], saved: [Date: Double] = [:]
         for budget in budgets {
-            for e in budget.expenses where e.date >= earliest && e.date < thisMonth {
+            for e in budget.expenseList where e.date >= earliest && e.date < thisMonth {
                 guard let m = cal.dateInterval(of: .month, for: e.date)?.start else { continue }
                 if budget.category.isSavings { saved[m, default: 0] += e.amount } else { spent[m, default: 0] += e.amount }
             }
@@ -89,7 +97,7 @@ enum GameState {
         let cal = Calendar.current
         var count = 0.0, sum = 0.0, dates = 0.0
         for b in budgets {
-            for e in b.expenses {
+            for e in b.expenseList {
                 count += 1; sum += e.amount * (b.category.isSavings ? 1 : -1); dates += e.date.timeIntervalSinceReferenceDate
             }
         }

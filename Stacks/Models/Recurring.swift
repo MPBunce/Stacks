@@ -29,12 +29,12 @@ enum RepeatFrequency: String, CaseIterable, Identifiable {
 /// A repeating charge (rent, subscriptions). Real `Expense`s are generated from it as each due date passes.
 @Model
 final class RecurringExpense {
-    var title: String
-    var amount: Double
-    var frequencyRaw: String
-    var startDate: Date
+    var title: String = ""
+    var amount: Double = 0
+    var frequencyRaw: String = "monthly"
+    var startDate: Date = Date.now
     /// How many occurrences have already been turned into expenses.
-    var generatedCount: Int
+    var generatedCount: Int = 0
     var budget: Budget?
     var subcategory: Subcategory?
     var note: String = ""

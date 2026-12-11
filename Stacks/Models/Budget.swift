@@ -34,21 +34,27 @@ enum BudgetCategory: String, CaseIterable, Identifiable {
 
 @Model
 final class Budget {
-    var name: String
-    var categoryRaw: String
-    var limit: Double
-    var createdAt: Date
+    // Every stored field has a default: iCloud sync (CloudKit) requires it.
+    var name: String = ""
+    var categoryRaw: String = "expenses"
+    var limit: Double = 0
+    var createdAt: Date = Date.now
 
     @Relationship(deleteRule: .cascade, inverse: \Expense.budget)
-    var expenses: [Expense] = []
+    var expenses: [Expense]? = []
 
     @Relationship(deleteRule: .cascade, inverse: \RecurringExpense.budget)
-    var recurring: [RecurringExpense] = []
+    var recurring: [RecurringExpense]? = []
 
     @Relationship(deleteRule: .cascade, inverse: \Subcategory.budget)
-    var subcategories: [Subcategory] = []
+    var subcategories: [Subcategory]? = []
 
-    var sortedSubcategories: [Subcategory] { subcategories.sorted { $0.createdAt < $1.createdAt } }
+    // CloudKit needs the stored lists optional; read them through these.
+    var expenseList: [Expense] { expenses ?? [] }
+    var recurringList: [RecurringExpense] { recurring ?? [] }
+    var subcategoryList: [Subcategory] { subcategories ?? [] }
+
+    var sortedSubcategories: [Subcategory] { subcategoryList.sorted { $0.createdAt < $1.createdAt } }
 
     init(name: String, category: BudgetCategory, limit: Double) {
         self.name = name
@@ -60,7 +66,7 @@ final class Budget {
     var category: BudgetCategory { BudgetCategory(rawValue: categoryRaw) ?? .expenses }
 
     func spent(in month: Date) -> Double {
-        expenses.filter { $0.date.isInMonth(of: month) }.reduce(0) { $0 + $1.amount }
+        expenseList.filter { $0.date.isInMonth(of: month) }.reduce(0) { $0 + $1.amount }
     }
 
     var spentThisMonth: Double { spent(in: .now) }
@@ -70,9 +76,9 @@ final class Budget {
 
 @Model
 final class Expense {
-    var title: String
-    var amount: Double
-    var date: Date
+    var title: String = ""
+    var amount: Double = 0
+    var date: Date = Date.now
     var budget: Budget?
     var subcategory: Subcategory?
     var note: String = ""
@@ -93,16 +99,19 @@ final class Expense {
 /// A slice of a budget, like "Emergency" or "Investments" inside Savings. `limit` of 0 means no cap.
 @Model
 final class Subcategory {
-    var name: String
-    var limit: Double
-    var createdAt: Date
+    var name: String = ""
+    var limit: Double = 0
+    var createdAt: Date = Date.now
     var budget: Budget?
 
     @Relationship(deleteRule: .nullify, inverse: \Expense.subcategory)
-    var expenses: [Expense] = []
+    var expenses: [Expense]? = []
 
     @Relationship(deleteRule: .nullify, inverse: \RecurringExpense.subcategory)
-    var recurring: [RecurringExpense] = []
+    var recurring: [RecurringExpense]? = []
+
+    var expenseList: [Expense] { expenses ?? [] }
+    var recurringList: [RecurringExpense] { recurring ?? [] }
 
     init(name: String, limit: Double = 0, budget: Budget?) {
         self.name = name
@@ -112,7 +121,7 @@ final class Subcategory {
     }
 
     func spent(in month: Date) -> Double {
-        expenses.filter { $0.date.isInMonth(of: month) }.reduce(0) { $0 + $1.amount }
+        expenseList.filter { $0.date.isInMonth(of: month) }.reduce(0) { $0 + $1.amount }
     }
 
     static func suggestions(for category: BudgetCategory) -> [String] {

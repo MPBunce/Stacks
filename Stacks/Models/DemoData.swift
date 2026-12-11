@@ -69,7 +69,16 @@ enum DemoData {
             (50, 0, trip), (100, 7, trip), (150, 9, rainy), (40, 14, trip), (200, 21, rainy), (300, 28, trip),
             (75, 35, nil), (250, 38, rainy), (150, 49, trip), (400, 63, rainy), (300, 70, trip), (500, 91, rainy),
         ]
-        for (amount, ago, goal) in saves {
+        // Two debts with a few payments, so the Debts section shows a payoff order.
+        let card = SavingsGoal(name: "Credit card", target: 1800, symbol: "creditcard")
+        let car = SavingsGoal(name: "Car loan", target: 6500, symbol: "car")
+        (card.isDebt, card.apr, car.isDebt, car.apr) = (true, 22.9, true, 6.4)
+        card.createdAt = day(60)
+        car.createdAt = day(60)
+        context.insert(card)
+        context.insert(car)
+        let all = saves + [(150, 12, card), (150, 42, card), (250, 30, car)]
+        for (amount, ago, goal) in all {
             context.insert(Expense(title: goal?.name ?? "Savings", amount: amount, date: day(ago), budget: b(.savings), goal: goal))
         }
     }

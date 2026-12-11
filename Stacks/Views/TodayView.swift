@@ -11,6 +11,7 @@ struct TodayView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.viewMonth) private var month
     @AppStorage(IncomeStore.key) private var income: Double = 0
+    @State private var showCheck = false
     @State private var incomeText = ""
     @State private var editingExpense: Expense?
 
@@ -25,7 +26,7 @@ struct TodayView: View {
                     MonthSwitcher()
                     if isCurrentMonth { MonthlyRecap() }
                     HeroCard(summary: MonthSummary(budgets: budgets, income: income, month: month))
-                    if isCurrentMonth { streakStrip }
+                    if isCurrentMonth { streakStrip; impulseButton }
                     budgetList
                     recentPanel
                 }
@@ -35,9 +36,23 @@ struct TodayView: View {
         .background(StyleBackground())
         .navigationDestination(for: Budget.self) { BudgetDetailView(budget: $0) }
         .toolbar(.hidden, for: .navigationBar)
+        .sheet(isPresented: $showCheck) {
+            ImpulseCheckView().presentationBackground { StyleBackground() }.styled()
+        }
         .sheet(item: $editingExpense) { expense in
             AddEntryView(editing: expense).presentationBackground { StyleBackground() }.styled()
         }
+    }
+
+    private var impulseButton: some View {
+        Button { showCheck = true } label: {
+            Label("Should I buy it?", systemImage: "questionmark.bubble")
+                .font(Look.font(14)).foregroundStyle(Look.accentOnBg)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .card()
+        }
+        .buttonStyle(.plain)
     }
 
     /// Streak and level in one tap-through line to the Save tab.
