@@ -11,7 +11,7 @@ struct TodayView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.viewMonth) private var month
     @AppStorage(IncomeStore.key) private var income: Double = 0
-    @State private var showCheck = false
+    @State private var showCheck = DemoData.impulsePrice != nil
     @State private var incomeText = ""
     @State private var editingExpense: Expense?
 

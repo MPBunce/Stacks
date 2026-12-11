@@ -14,6 +14,16 @@ enum DemoData {
         #endif
     }
 
+    /// Debug builds open "Should I buy it?" with a price filled in: STACKS_SHEET=impulse STACKS_PRICE=120.
+    static var impulsePrice: String? {
+        #if DEBUG
+        let env = ProcessInfo.processInfo.environment
+        return env["STACKS_SHEET"] == "impulse" ? (env["STACKS_PRICE"] ?? "120") : nil
+        #else
+        return nil
+        #endif
+    }
+
     static var startTab: AppTab {
         #if DEBUG
         switch ProcessInfo.processInfo.environment["STACKS_TAB"] {

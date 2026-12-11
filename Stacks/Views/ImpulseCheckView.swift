@@ -8,7 +8,7 @@ struct ImpulseCheckView: View {
     @Query(sort: \Budget.createdAt) private var budgets: [Budget]
     @Query(sort: \SavingsGoal.createdAt) private var goals: [SavingsGoal]
     @AppStorage(IncomeStore.key) private var income: Double = 0
-    @State private var priceText = ""
+    @State private var priceText = DemoData.impulsePrice ?? ""
     @State private var what = ""
     @FocusState private var focused: Bool
 
@@ -53,7 +53,7 @@ struct ImpulseCheckView: View {
             .padding(16)
         }
         .scrollDismissesKeyboard(.interactively)
-        .onAppear { focused = true }
+        .onAppear { focused = priceText.isEmpty }
     }
 
     @ViewBuilder private var impact: some View {
