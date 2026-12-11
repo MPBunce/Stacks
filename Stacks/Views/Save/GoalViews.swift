@@ -5,11 +5,15 @@ struct GoalRow: View {
     let goal: SavingsGoal
 
     var body: some View {
+        content.accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var content: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Image(systemName: goal.isDone ? "checkmark.seal.fill" : goal.symbol)
                     .foregroundStyle(goal.isDone ? Look.good : Look.accentOnBg)
-                    .frame(width: 24)
+                    .iconSlot(24)
                 Text(goal.name).font(Look.font(15)).foregroundStyle(Look.ink).lineLimit(1)
                 Spacer()
                 Text("\(Int((min(goal.progress, 1) * 100).rounded()))%").font(Look.font(14)).foregroundStyle(Look.good)

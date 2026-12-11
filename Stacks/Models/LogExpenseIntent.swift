@@ -2,15 +2,20 @@ import AppIntents
 import SwiftData
 
 /// The one store the app, Siri and Shortcuts all share.
+/// Nil if it couldn't be opened (for example a full disk); callers show an error instead of crashing.
 @MainActor
 enum StacksStore {
-    static let container: ModelContainer = {
-        do {
-            return try ModelContainer(for: Budget.self, Expense.self, RecurringExpense.self, Subcategory.self, SavingsGoal.self)
-        } catch {
-            fatalError("Could not open the Stacks store: \(error)")
-        }
-    }()
+    static let load: Result<ModelContainer, Error> = Result {
+        try ModelContainer(for: Budget.self, Expense.self, RecurringExpense.self, Subcategory.self, SavingsGoal.self)
+    }
+    static var container: ModelContainer? { try? load.get() }
+}
+
+/// What Siri says when the store can't be opened.
+struct StoreUnavailableError: Error, CustomLocalizedStringResourceConvertible {
+    var localizedStringResource: LocalizedStringResource {
+        "Stacks couldn't open your data. Open the app to try again."
+    }
 }
 
 struct BudgetEntity: AppEntity {
@@ -44,7 +49,7 @@ struct BudgetQuery: EntityQuery {
     @MainActor
     func allBudgets() -> [Budget] {
         let descriptor = FetchDescriptor<Budget>(sortBy: [SortDescriptor(\.createdAt)])
-        return (try? StacksStore.container.mainContext.fetch(descriptor)) ?? []
+        return (try? StacksStore.container?.mainContext.fetch(descriptor)) ?? []
     }
 }
 
@@ -71,7 +76,7 @@ struct LogExpenseIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         guard amount > 0 else { throw $amount.needsValueError("How much did you spend?") }
-        let context = StacksStore.container.mainContext
+        guard let context = StacksStore.container?.mainContext else { throw StoreUnavailableError() }
         guard let target = BudgetQuery().allBudgets().first(where: { BudgetEntity.id(for: $0) == budget.id }) else {
             throw $budget.needsValueError("Which budget?")
         }

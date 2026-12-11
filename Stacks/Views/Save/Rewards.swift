@@ -23,16 +23,30 @@ final class RewardCenter {
     var levelUp: Reward?
     private var token = 0
 
-    func award(before: SaveGame, after: SaveGame, goalDone: String?) {
-        let old = Set(before.earnedBadges.map(\.id))
-        let reward = Reward(xp: after.xp - before.xp, level: after.level, leveledUp: after.level > before.level,
-                            newBadges: after.earnedBadges.filter { !old.contains($0.id) }, goalDone: goalDone,
+    /// Highest level and badges ever celebrated. XP can drop when a save is deleted, and
+    /// earning the same level or badge back again shouldn't replay the big moment.
+    private static let bestLevelKey = "bestLevel"
+    private static let celebratedKey = "celebratedBadges"
+
+    func award(before: SaveGame, after: SaveGame, goalDone: String?, defaults: UserDefaults = .standard) {
+        let bestLevel = max(defaults.integer(forKey: Self.bestLevelKey), before.level)
+        var celebrated = Set(defaults.stringArray(forKey: Self.celebratedKey) ?? [])
+        celebrated.formUnion(before.earnedBadges.map(\.id))
+        let newBadges = after.earnedBadges.filter { !celebrated.contains($0.id) }
+
+        defaults.set(max(bestLevel, after.level), forKey: Self.bestLevelKey)
+        defaults.set(Array(celebrated.union(after.earnedBadges.map(\.id))).sorted(), forKey: Self.celebratedKey)
+
+        let reward = Reward(xp: after.xp - before.xp, level: after.level, leveledUp: after.level > bestLevel,
+                            newBadges: newBadges, goalDone: goalDone,
                             streak: after.streak, streakGrew: after.streak > before.streak)
         guard reward.xp > 0 || reward.isBig else { return }
         if reward.isBig {
             // Let the add sheet finish closing first.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.levelUp = reward }
         }
+        AccessibilityNotification.Announcement(
+            reward.leveledUp ? "Level \(reward.level)! Plus \(reward.xp) XP" : "Plus \(reward.xp) XP").post()
         withAnimation { banner = reward }
         token += 1
         let current = token
@@ -48,6 +62,10 @@ struct RewardBanner: View {
     private var center = RewardCenter.shared
 
     var body: some View {
+        content.accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var content: some View {
         if let r = center.banner {
             HStack(spacing: 10) {
                 Image(systemName: r.streakGrew ? "flame.fill" : "sparkles")
@@ -111,7 +129,7 @@ struct LevelUpView: View {
 
     private func row(_ symbol: String, _ label: String, _ value: String) -> some View {
         HStack {
-            Image(systemName: symbol).foregroundStyle(Look.accentOnBg).frame(width: 24)
+            Image(systemName: symbol).foregroundStyle(Look.accentOnBg).iconSlot(24)
             Text(label).font(Look.font(13, weight: .medium)).foregroundStyle(Look.dim)
             Spacer()
             Text(value).font(Look.font(14)).foregroundStyle(Look.ink)

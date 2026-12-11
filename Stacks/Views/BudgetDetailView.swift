@@ -11,7 +11,15 @@ struct BudgetDetailView: View {
     @State private var showEditBudget = false
     @State private var editingExpense: Expense?
     @Query(sort: \Subcategory.createdAt) private var allSubs: [Subcategory]
+    @Query(sort: \Budget.createdAt) private var budgets: [Budget]
     private var subs: [Subcategory] { allSubs.filter { $0.budget == budget } }
+
+    /// Another savings budget to hand this one's saves to, so deleting never erases save history.
+    private var otherSavings: Budget? {
+        budgets.first { $0 != budget && $0.category.isSavings }
+    }
+    /// The only savings budget holds all save history, XP and goal progress, so it stays.
+    private var isLastSavings: Bool { budget.category.isSavings && otherSavings == nil }
 
     private var expenses: [Expense] {
         budget.expenses.filter { $0.date.isInMonth(of: month) }.sorted { $0.date > $1.date }
@@ -81,7 +89,8 @@ struct BudgetDetailView: View {
                             }
                         }
                         Spacer()
-                        Text("-" + expense.amount.money).font(Look.font(14)).foregroundStyle(Look.bad)
+                        Text((budget.category.isSavings ? "+" : "-") + expense.amount.money)
+                            .font(Look.font(14)).foregroundStyle(budget.category.isSavings ? Look.good : Look.bad)
                         Button { expense.deleteWithUndo(in: context) } label: {
                             Image(systemName: "xmark").font(.system(size: 12, weight: .black)).foregroundStyle(Look.dim)
                                 .padding(8)
@@ -94,9 +103,15 @@ struct BudgetDetailView: View {
                     .buttonStyle(.plain)
                 }
 
-                Button("Delete budget") { confirmDelete = true }
-                    .buttonStyle(PrimaryButtonStyle(fill: Look.bad, textColor: .white))
-                    .padding(.top, 12)
+                if isLastSavings {
+                    Text("This budget holds your save history, XP and goal progress, so it can't be deleted. You can change its target instead.")
+                        .font(Look.font(12, weight: .medium)).foregroundStyle(Look.dim)
+                        .padding(.top, 12)
+                } else {
+                    Button("Delete budget") { confirmDelete = true }
+                        .buttonStyle(PrimaryButtonStyle(fill: Look.bad, textColor: .white))
+                        .padding(.top, 12)
+                }
             }
             .padding(16)
         }
@@ -111,8 +126,14 @@ struct BudgetDetailView: View {
         .sheet(item: $editingExpense) { expense in
             AddEntryView(editing: expense).presentationBackground { StyleBackground() }.styled()
         }
-        .confirmationDialog("Delete this budget and its history?", isPresented: $confirmDelete, titleVisibility: .visible) {
+        .confirmationDialog(budget.category.isSavings
+                                ? "Delete this budget? Its saves move to \(otherSavings?.name ?? "your other savings budget"), so you keep your XP."
+                                : "Delete this budget and its history?",
+                            isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
+                if budget.category.isSavings, let keep = otherSavings {
+                    for save in budget.expenses { save.budget = keep }
+                }
                 context.delete(budget)
                 dismiss()
             }

@@ -15,8 +15,8 @@ struct VaultView: View {
         let g = game
         ScrollView {
             VStack(spacing: 18) {
-                hero(g)
-                streakCard(g)
+                hero(g).accessibilityElement(children: .combine)
+                streakCard(g).accessibilityElement(children: .combine)
                 Button(Look.style.saveVerb) { showAdd = true }
                     .buttonStyle(PrimaryButtonStyle())
                 goalsSection

@@ -14,8 +14,12 @@ struct StacksApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
+            switch StacksStore.load {
+            case .success(let container):
+                RootView().modelContainer(container)   // shared with Siri and Shortcuts
+            case .failure(let error):
+                StoreErrorView(error: error)
+            }
         }
-        .modelContainer(StacksStore.container)   // shared with Siri and Shortcuts
     }
 }

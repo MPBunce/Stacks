@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Color and type tokens. Everything reads the active style, so changing it and rebuilding the view tree re-skins the app.
 enum Look {
@@ -62,8 +63,17 @@ enum Look {
         let strong = weight == .heavy || weight == .black
         let w = s == .pixel ? weight : (strong ? s.strongWeight : s.bodyWeight)
         // Monospaced and serif faces run wide or small; nudge the others up a touch.
-        let scaled = s.fontDesign == .monospaced ? size : size + 1
-        return .system(size: scaled, weight: w, design: s.fontDesign)
+        let base = s.fontDesign == .monospaced ? size : size + 1
+        return .system(size: base * textScale(for: size), weight: w, design: s.fontDesign)
+    }
+
+    /// Follows the iPhone's text size setting. Big display numbers grow less than body text
+    /// (the same way the system's large title does), and the growth is capped so hero amounts still fit.
+    static func textScale(for size: CGFloat) -> CGFloat {
+        let style: UIFont.TextStyle = size >= 28 ? .largeTitle : size >= 20 ? .title2 : size >= 14 ? .body : .footnote
+        let scale = UIFontMetrics(forTextStyle: style).scaledValue(for: 100) / 100
+        let cap: CGFloat = size >= 28 ? 1.25 : 1.6
+        return min(max(scale, 0.85), cap)
     }
 }
 
@@ -92,6 +102,13 @@ extension Double {
 }
 
 extension View {
+    /// A row icon in a slot of `width` points: icon and slot grow together with the text size,
+    /// so the icon never spills over the label beside it.
+    func iconSlot(_ width: CGFloat) -> some View {
+        font(.system(size: 17 * Look.textScale(for: 15)))   // 17 = the body size these icons had before
+            .frame(width: width * Look.textScale(for: 15))
+    }
+
     /// Applies the active style's text case, type, tint and color scheme. Use on the root and every sheet.
     func styled() -> some View {
         let s = AppStyle.current

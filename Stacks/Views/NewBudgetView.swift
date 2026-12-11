@@ -84,7 +84,7 @@ struct NewBudgetView: View {
                         Text(template.blurb).font(Look.font(12, weight: .semibold)).foregroundStyle(Look.dim)
                         ForEach(template.items, id: \.0) { category, percent in
                             HStack {
-                                Image(systemName: category.icon).foregroundStyle(category.color).frame(width: 20)
+                                Image(systemName: category.icon).foregroundStyle(category.color).iconSlot(20)
                                 Text(category.title).font(Look.font(11)).foregroundStyle(Look.ink)
                                 Spacer()
                                 Text(template.limit(for: percent, income: income).money)

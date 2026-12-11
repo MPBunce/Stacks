@@ -11,6 +11,10 @@ struct VaultArt: View {
     private var p: Double { min(max(progress, 0), 1) }
 
     var body: some View {
+        content.accessibilityHidden(true)   // decoration; the amounts beside it are read out
+    }
+
+    @ViewBuilder private var content: some View {
         switch Look.style.vault {
         case .coins: coins
         case .columns: columns

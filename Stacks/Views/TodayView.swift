@@ -132,6 +132,10 @@ struct ExpenseLine: View {
     let expense: Expense
 
     var body: some View {
+        content.accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var content: some View {
         let saves = expense.budget?.category.isSavings ?? false
         HStack {
             VStack(alignment: .leading, spacing: 2) {

@@ -195,6 +195,13 @@ struct ProgressBar: View {
     var height: CGFloat = 10
 
     var body: some View {
+        content
+            .accessibilityElement()
+            .accessibilityLabel("Progress")
+            .accessibilityValue("\(Int((min(max(progress, 0), 1) * 100).rounded())) percent")
+    }
+
+    @ViewBuilder private var content: some View {
         let p = min(max(progress, 0), 1)
         let tint = color ?? (progress > 1 ? Look.bad : ((p > 0.8 && !neutral) ? Look.warn : Look.good))
         switch Look.style.bar {

@@ -20,8 +20,25 @@ struct Badge: Identifiable, Equatable {
 }
 
 /// The savings game, worked out from history every time (nothing extra is stored):
-/// XP for every unit of currency saved, each week with a save, each month on plan and each goal reached.
+/// XP for every dollar-equivalent saved, each week with a save, each month on plan and each goal reached.
 struct SaveGame {
+    /// How much of a currency counts as one XP, so a ¥ or ₩ saver levels at the same pace as a $ saver.
+    /// Rounded on purpose: badge targets read as tidy amounts (¥10,000, not ¥15,234).
+    static func unit(for currency: String) -> Double {
+        switch currency {
+        case "JPY": 100
+        case "KRW": 1000
+        case "INR": 50
+        case "MXN", "ZAR": 20
+        case "SEK", "NOK": 10
+        case "CNY", "HKD", "BRL", "DKK": 5
+        case "AED": 3
+        default: 1
+        }
+    }
+
+    let currency: String
+    let unit: Double
     let total: Double
     let biggest: Double
     let saveCount: Int
@@ -43,7 +60,9 @@ struct SaveGame {
     static let thresholds = [0, 100, 250, 500, 850, 1300, 1900, 2650, 3600, 4800, 6300, 8100, 10300, 13000, 16500]
 
     init(saves: [SaveEvent], monthsOnPlan: Int = 0, goalsSet: Int = 0, goalsDone: Int = 0,
-         now: Date = .now, calendar: Calendar = .current) {
+         currency: String = "USD", now: Date = .now, calendar: Calendar = .current) {
+        self.currency = currency
+        unit = Self.unit(for: currency)
         let real = saves.filter { $0.amount > 0 }
         total = real.reduce(0) { $0 + $1.amount }
         biggest = real.map(\.amount).max() ?? 0
@@ -79,7 +98,7 @@ struct SaveGame {
         }
         bestStreak = best
 
-        xp = Int(total.rounded(.down)) + weeksWithSaves * Self.xpPerWeek
+        xp = Int((total / unit).rounded(.down)) + weeksWithSaves * Self.xpPerWeek
             + monthsOnPlan * Self.xpPerMonthOnPlan + goalsDone * Self.xpPerGoal
     }
 
@@ -104,20 +123,21 @@ struct SaveGame {
 
     /// XP one more save of `amount` would add (including a new week, if this week has none yet).
     func xpFor(save amount: Double) -> Int {
-        Int(max(amount, 0).rounded(.down)) + (savedThisWeek ? 0 : Self.xpPerWeek)
+        Int((max(amount, 0) / unit).rounded(.down)) + (savedThisWeek ? 0 : Self.xpPerWeek)
     }
 
     // MARK: Badges
 
     var badges: [Badge] {
-        let t = total, lv = Double(level)
+        let t = total, lv = Double(level), u = unit
+        func cash(_ x: Double) -> String { (x * u).formatted(.currency(code: currency).precision(.fractionLength(0))) }
         return [
             Badge(id: "first", title: "First save", detail: "Put money in savings once", symbol: "leaf", value: Double(saveCount), target: 1),
-            Badge(id: "100", title: "100 saved", detail: "Save 100 in total", symbol: "dollarsign.circle", value: t, target: 100),
-            Badge(id: "1k", title: "1k club", detail: "Save 1,000 in total", symbol: "banknote", value: t, target: 1000),
-            Badge(id: "5k", title: "5k club", detail: "Save 5,000 in total", symbol: "building.columns", value: t, target: 5000),
-            Badge(id: "10k", title: "10k club", detail: "Save 10,000 in total", symbol: "crown", value: t, target: 10000),
-            Badge(id: "big", title: "Big drop", detail: "Save 500 in one go", symbol: "arrow.down.circle", value: biggest, target: 500),
+            Badge(id: "100", title: "\(cash(100)) saved", detail: "Save \(cash(100)) in total", symbol: "dollarsign.circle", value: t, target: 100 * u),
+            Badge(id: "1k", title: "1k club", detail: "Save \(cash(1000)) in total", symbol: "banknote", value: t, target: 1000 * u),
+            Badge(id: "5k", title: "5k club", detail: "Save \(cash(5000)) in total", symbol: "building.columns", value: t, target: 5000 * u),
+            Badge(id: "10k", title: "10k club", detail: "Save \(cash(10000)) in total", symbol: "crown", value: t, target: 10000 * u),
+            Badge(id: "big", title: "Big drop", detail: "Save \(cash(500)) in one go", symbol: "arrow.down.circle", value: biggest, target: 500 * u),
             Badge(id: "s4", title: "On a roll", detail: "Save 4 weeks in a row", symbol: "flame", value: Double(bestStreak), target: 4),
             Badge(id: "s12", title: "Habit formed", detail: "Save 12 weeks in a row", symbol: "flame.fill", value: Double(bestStreak), target: 12),
             Badge(id: "s26", title: "Half a year", detail: "Save 26 weeks in a row", symbol: "calendar", value: Double(bestStreak), target: 26),

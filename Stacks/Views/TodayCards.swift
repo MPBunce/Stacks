@@ -28,6 +28,10 @@ struct HeroCard: View {
     }
 
     var body: some View {
+        content.accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var content: some View {
         VStack(alignment: Look.style.hasMascot ? .center : .leading, spacing: 12) {
             HStack {
                 Text(isCurrent ? "Left to spend" : "Left in " + month.formatted(.dateTime.month(.wide)))
@@ -88,12 +92,16 @@ struct BudgetMiniRow: View {
     @Environment(\.viewMonth) private var month
 
     var body: some View {
+        content.accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var content: some View {
         let spent = budget.spent(in: month)
         let f = budget.fractionSpent(in: month)
         let saves = budget.category.isSavings
         VStack(spacing: 7) {
             HStack {
-                Image(systemName: budget.category.icon).foregroundStyle(budget.category.color).frame(width: 22)
+                Image(systemName: budget.category.icon).foregroundStyle(budget.category.color).iconSlot(22)
                 Text(budget.name).font(Look.font(14)).foregroundStyle(Look.ink).lineLimit(1)
                 Spacer()
                 Text(label(spent: spent, f: f, saves: saves))

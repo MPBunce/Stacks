@@ -44,6 +44,7 @@ struct RootView: View {
     @AppStorage(Currency.storageKey) private var currencyRaw = Currency.code
     @AppStorage(ViewMonth.storageKey) private var viewMonthRaw: Double = 0
     @AppStorage(IncomeStore.key) private var income: Double = 0
+    @Environment(\.dynamicTypeSize) private var dynamicType
     @Query(sort: \Budget.createdAt) private var budgets: [Budget]
     @Query private var expenses: [Expense]
     @Query private var goals: [SavingsGoal]
@@ -83,7 +84,8 @@ struct RootView: View {
             tabBar
         }
         .environment(\.viewMonth, ViewMonth.resolve(viewMonthRaw))
-        .id(styleRaw + themeRaw + mascotRaw + currencyRaw)   // rebuild everything when the look changes
+        // Rebuild everything when the look or the text size changes (Look.font reads both).
+        .id(styleRaw + themeRaw + mascotRaw + currencyRaw + "\(dynamicType)")
         .styled()
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .task {

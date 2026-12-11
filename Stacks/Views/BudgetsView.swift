@@ -6,6 +6,10 @@ struct BudgetRow: View {
     @Environment(\.viewMonth) private var month
 
     var body: some View {
+        content.accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var content: some View {
         if budget.category.isSavings { savingsBody } else { spendingBody }
     }
 
@@ -16,7 +20,7 @@ struct BudgetRow: View {
             HStack {
                 Image(systemName: budget.category.icon)
                     .foregroundStyle(budget.category.color)
-                    .frame(width: 24)
+                    .iconSlot(24)
                 Text(budget.name).font(Look.font(15)).foregroundStyle(Look.ink)
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
@@ -40,7 +44,7 @@ struct BudgetRow: View {
             HStack {
                 Image(systemName: budget.category.icon)
                     .foregroundStyle(budget.category.color)
-                    .frame(width: 24)
+                    .iconSlot(24)
                 Text(budget.name).font(Look.font(15)).foregroundStyle(Look.ink)
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
