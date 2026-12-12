@@ -26,9 +26,9 @@ final class RewardCenter {
 
     /// Highest level and badges ever celebrated. XP can drop when a save is deleted, and
     /// earning the same level or badge back again shouldn't replay the big moment.
-    private static let bestLevelKey = "bestLevel"
-    private static let celebratedKey = "celebratedBadges"
-    private static let stickersKey = "bestStickerCount"
+    static let bestLevelKey = "bestLevel"
+    static let celebratedKey = "celebratedBadges"
+    static let stickersKey = "bestStickerCount"
 
     func award(before: SaveGame, after: SaveGame, goalDone: String?, defaults: UserDefaults = .standard) {
         let bestLevel = max(defaults.integer(forKey: Self.bestLevelKey), before.level)

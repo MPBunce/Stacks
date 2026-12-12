@@ -40,6 +40,16 @@ final class RecurringExpense {
     var note: String = ""
     /// Paused items create nothing; resuming skips the dates that passed while paused.
     var isPaused: Bool = false
+    /// Same on every device, so the expenses it makes can be matched up after an iCloud sync.
+    var uid: String = ""
+
+    /// `uid`, or for items made before it existed, one worked out from fields every device shares.
+    var stableID: String {
+        uid.isEmpty ? "\(Int(startDate.timeIntervalSince1970))|\(frequencyRaw)|\(amount)|\(title)|\(budget?.name ?? "")" : uid
+    }
+
+    /// Identifies one occurrence: the same on every device.
+    func occurrenceKey(_ due: Date) -> String { "\(stableID)@\(Int(due.timeIntervalSince1970))" }
 
     init(title: String, amount: Double, frequency: RepeatFrequency, startDate: Date = .now, budget: Budget?, subcategory: Subcategory? = nil, note: String = "") {
         self.note = note
@@ -48,6 +58,7 @@ final class RecurringExpense {
         self.frequencyRaw = frequency.rawValue
         self.startDate = Calendar.current.startOfDay(for: startDate)
         self.generatedCount = 0
+        self.uid = UUID().uuidString
         self.budget = budget
         self.subcategory = subcategory
     }
@@ -79,9 +90,13 @@ enum RecurringEngine {
     static func process(in context: ModelContext, now: Date = .now) {
         guard let items = try? context.fetch(FetchDescriptor<RecurringExpense>()) else { return }
         for item in items where !item.isPaused {
+            // Older items: pin the shared ID now, before anything (like a frequency change) moves startDate.
+            if item.uid.isEmpty { item.uid = item.stableID }
             var created = 0
             while item.nextDue <= now, created < 400 {
-                context.insert(Expense(title: item.title, amount: item.amount, date: item.nextDue, budget: item.budget, subcategory: item.subcategory, note: item.note))
+                let made = Expense(title: item.title, amount: item.amount, date: item.nextDue, budget: item.budget, subcategory: item.subcategory, note: item.note)
+                made.recurringKey = item.occurrenceKey(item.nextDue)
+                context.insert(made)
                 item.generatedCount += 1
                 created += 1
             }

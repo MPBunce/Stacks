@@ -34,7 +34,7 @@ struct EditBudgetView: View {
                     guard let limit, limit > 0 else { return }
                     let trimmed = name.trimmingCharacters(in: .whitespaces)
                     budget.name = trimmed.isEmpty ? budget.category.title : trimmed
-                    budget.limit = limit
+                    budget.setLimit(limit)
                     try? context.save()
                     dismiss()
                 }

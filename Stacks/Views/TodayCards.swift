@@ -114,11 +114,12 @@ struct BudgetMiniRow: View {
     }
 
     private func label(spent: Double, f: Double, saves: Bool) -> String {
+        let limit = budget.limit(in: month)
         if saves {
-            if budget.limit <= 0 { return "\(spent.money) saved" }
-            return spent >= budget.limit ? "Goal met" : "\((budget.limit - spent).money) to go"
+            if limit <= 0 { return "\(spent.money) saved" }
+            return spent >= limit ? "Goal met" : "\((limit - spent).money) to go"
         }
-        return f > 1 ? "\((spent - budget.limit).money) over" : "\((budget.limit - spent).money) left"
+        return f > 1 ? "\((spent - limit).money) over" : "\((limit - spent).money) left"
     }
 
     private func color(f: Double, saves: Bool) -> Color {

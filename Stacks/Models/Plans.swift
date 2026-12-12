@@ -61,8 +61,18 @@ struct MonthSummary {
         let save = budgets.filter { $0.category.isSavings }
         spending = spend.reduce(0) { $0 + $1.spent(in: month) }
         saved = save.reduce(0) { $0 + $1.spent(in: month) }
-        savingsGoal = save.reduce(0) { $0 + $1.limit }
-        spendable = income > 0 ? max(income - savingsGoal, 0) : spend.reduce(0) { $0 + $1.limit }
+        (savingsGoal, spendable) = Self.plan(budgets: budgets, income: income, month: month)
+    }
+
+    /// The plan as it stood in `month`: that month's limits and income, not today's.
+    /// `income` is the current income; earlier months look theirs up in ``IncomeStore``.
+    static func plan(budgets: [Budget], income: Double, month: Date) -> (savingsGoal: Double, spendable: Double) {
+        let pay = IncomeStore.income(in: month, current: income)
+        var goal = 0.0, limits = 0.0
+        for b in budgets {
+            if b.category.isSavings { goal += b.limit(in: month) } else { limits += b.limit(in: month) }
+        }
+        return (goal, pay > 0 ? max(pay - goal, 0) : limits)
     }
 
     var remaining: Double { spendable - spending }

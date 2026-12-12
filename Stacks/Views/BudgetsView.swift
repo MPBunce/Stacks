@@ -24,10 +24,10 @@ struct BudgetRow: View {
                 Text(budget.name).font(Look.font(15)).foregroundStyle(Look.ink)
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(saved >= budget.limit ? "Goal met" : "\((budget.limit - saved).money) to go")
+                    Text(saved >= budget.limit(in: month) ? "Goal met" : "\((budget.limit(in: month) - saved).money) to go")
                         .font(Look.font(13))
                         .foregroundStyle(Look.good)
-                    Text("\(saved.money) of \(budget.limit.money) saved")
+                    Text("\(saved.money) of \(budget.limit(in: month).money) saved")
                         .font(Look.font(9, weight: .bold))
                         .foregroundStyle(Look.dim)
                 }
@@ -49,11 +49,11 @@ struct BudgetRow: View {
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(budget.fractionSpent(in: month) > 1
-                         ? "\((budget.spent(in: month) - budget.limit).money) over"
-                         : "\((budget.limit - budget.spent(in: month)).money) left")
+                         ? "\((budget.spent(in: month) - budget.limit(in: month)).money) over"
+                         : "\((budget.limit(in: month) - budget.spent(in: month)).money) left")
                         .font(Look.font(13))
                         .foregroundStyle(budget.fractionSpent(in: month) > 1 ? Look.bad : (budget.fractionSpent(in: month) > 0.8 ? Look.warn : Look.good))
-                    Text("\(budget.spent(in: month).money) of \(budget.limit.money)")
+                    Text("\(budget.spent(in: month).money) of \(budget.limit(in: month).money)")
                         .font(Look.font(9, weight: .bold))
                         .foregroundStyle(Look.dim)
                 }

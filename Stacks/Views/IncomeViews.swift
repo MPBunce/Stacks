@@ -25,9 +25,6 @@ extension Double {
 }
 
 /// Where the user's monthly income is stored. Budgets and the tower are measured against it.
-enum IncomeStore {
-    static let key = "monthlyIncome"
-}
 
 // MARK: - Editor
 
@@ -47,7 +44,7 @@ struct IncomeEditorView: View {
         guard income > 0, newIncome != income else { return }
         let factor = newIncome / income
         for budget in budgets {
-            budget.limit = (budget.limit * factor * 100).rounded() / 100
+            budget.setLimit((budget.limit * factor * 100).rounded() / 100)
         }
     }
 
@@ -61,7 +58,7 @@ struct IncomeEditorView: View {
             Button("Save") {
                 if let value {
                     rescaleBudgets(to: value)
-                    income = value
+                    IncomeStore.set(value)
                     dismiss()
                 }
             }
@@ -94,7 +91,7 @@ struct IncomeCard: View {
                     .font(Look.font(12, weight: .medium)).foregroundStyle(Look.ink)
                 Button("Give it to Savings") {
                     let savings = GameState.savingsBudget(in: context, budgets: budgets)
-                    savings.limit += unassigned
+                    savings.setLimit(savings.limit + unassigned)
                     try? context.save()
                 }
                 .buttonStyle(SmallButtonStyle())

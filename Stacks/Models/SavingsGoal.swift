@@ -62,18 +62,13 @@ enum GameState {
     /// Notes on saves made by skipping a buy in the "Should I buy it?" check start with this.
     static let skipNote = "Skipped:"
 
-    /// Finished months (up to two years back) that had activity and stayed within plan.
-    /// One pass over the history: the plan (what's spendable) is the same every month,
-    /// so each month only needs its spending and saving totals.
+    /// Finished months (up to two years back) that had activity and stayed within that month's plan.
+    /// One pass over the history for the totals, then each month is checked against its own limits
+    /// and income, so editing a budget today can't take back a month that was on plan.
     static func monthsOnPlan(budgets: [Budget], income: Double, now: Date = .now) -> Int {
         let cal = Calendar.current
         let thisMonth = ViewMonth.currentStart
         guard let earliest = cal.date(byAdding: .month, value: -24, to: thisMonth) else { return 0 }
-        // Same rule as MonthSummary.spendable.
-        let savingsGoal = budgets.filter(\.category.isSavings).reduce(0) { $0 + $1.limit }
-        let spendable = income > 0 ? max(income - savingsGoal, 0)
-            : budgets.filter { !$0.category.isSavings }.reduce(0) { $0 + $1.limit }
-
         var spent: [Date: Double] = [:], saved: [Date: Double] = [:]
         for budget in budgets {
             for e in budget.expenseList where e.date >= earliest && e.date < thisMonth {
@@ -85,6 +80,7 @@ enum GameState {
         return months.filter { m in
             let spending = spent[m] ?? 0
             let active = spending > 0 || (saved[m] ?? 0) > 0
+            let spendable = MonthSummary.plan(budgets: budgets, income: income, month: m).spendable
             return active && !(spendable > 0 && spending > spendable)
         }.count
     }
@@ -104,7 +100,8 @@ enum GameState {
         let key = [count, sum, dates, Double(budgets.count), budgets.reduce(0) { $0 + $1.limit }, income,
                    Double(goals.count), Double(goals.filter(\.isDone).count),
                    cal.dateInterval(of: .weekOfYear, for: now)?.start.timeIntervalSinceReferenceDate ?? 0,
-                   ViewMonth.currentStart.timeIntervalSinceReferenceDate, Double(Currency.code.hashValue)]
+                   ViewMonth.currentStart.timeIntervalSinceReferenceDate, Double(Currency.code.hashValue),
+                   Double((budgets.map(\.limitLog).joined() + (UserDefaults.standard.string(forKey: IncomeStore.logKey) ?? "")).hashValue)]
         if let cache, cache.key == key { return cache.game }
 
         let game = SaveGame(saves: saves(in: budgets),

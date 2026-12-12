@@ -37,7 +37,10 @@ final class Budget {
     // Every stored field has a default: iCloud sync (CloudKit) requires it.
     var name: String = ""
     var categoryRaw: String = "expenses"
+    /// The limit from this month on. Past months: see `limit(in:)` and `limitLog`.
     var limit: Double = 0
+    /// Earlier limits by month (``PlanHistory`` text). Empty until the limit is first changed.
+    var limitLog: String = ""
     var createdAt: Date = Date.now
 
     @Relationship(deleteRule: .cascade, inverse: \Expense.budget)
@@ -71,7 +74,10 @@ final class Budget {
 
     var spentThisMonth: Double { spent(in: .now) }
 
-    func fractionSpent(in month: Date) -> Double { limit > 0 ? spent(in: month) / limit : 0 }
+    func fractionSpent(in month: Date) -> Double {
+        let cap = limit(in: month)
+        return cap > 0 ? spent(in: month) / cap : 0
+    }
 }
 
 @Model
@@ -84,6 +90,9 @@ final class Expense {
     var note: String = ""
     /// The savings goal this save went toward, if any.
     var goal: SavingsGoal?
+    /// Set on entries a repeating expense made: which item and which occurrence.
+    /// Two devices can both make the same occurrence before they sync; ``SyncCleanup`` keeps one.
+    var recurringKey: String = ""
 
     init(title: String, amount: Double, date: Date = .now, budget: Budget?, subcategory: Subcategory? = nil, note: String = "", goal: SavingsGoal? = nil) {
         self.note = note

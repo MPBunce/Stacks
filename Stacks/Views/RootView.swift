@@ -91,8 +91,11 @@ struct RootView: View {
         .task {
             DemoData.seedIfRequested(in: context)
             RecurringEngine.process(in: context)
+            SyncCleanup.run(in: context)
         }
         .task(id: widgetKey) {
+            // Runs again whenever entries or budgets change, including when iCloud brings in another device's.
+            SyncCleanup.run(in: context)
             let game = GameState.make(budgets: budgets, goals: goals, income: income)
             SnapshotWriter.write(budgets: budgets, expenses: expenses, income: income, game: game)
             BudgetAlerts.check(budgets)
@@ -102,7 +105,7 @@ struct RootView: View {
             if url.host == "add" { showAdd = true }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { RecurringEngine.process(in: context) }
+            if phase == .active { RecurringEngine.process(in: context); SyncCleanup.run(in: context) }
         }
         .sheet(isPresented: $showSettings) {
             SettingsView().presentationBackground { StyleBackground() }.styled()

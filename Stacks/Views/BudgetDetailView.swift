@@ -132,9 +132,10 @@ struct BudgetDetailView: View {
                             isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
                 if budget.category.isSavings, let keep = otherSavings {
-                    for save in budget.expenseList { save.budget = keep }
+                    budget.delete(movingEverythingTo: keep, in: context)
+                } else {
+                    context.delete(budget)
                 }
-                context.delete(budget)
                 dismiss()
             }
         }

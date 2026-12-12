@@ -56,14 +56,17 @@ struct UndoBanner: View {
 
 extension Expense {
     func deleteWithUndo(in context: ModelContext) {
-        let (title, amount, date, budget, sub, note) = (self.title, self.amount, self.date, self.budget, self.subcategory, self.note)
+        let (title, amount, date, budget, sub, note, goal, key) = (self.title, self.amount, self.date, self.budget, self.subcategory, self.note, self.goal, self.recurringKey)
         context.delete(self)
         try? context.save()
         withAnimation {
             UndoToast.shared.show("\(title.isEmpty ? "Expense" : title) deleted") {
-                context.insert(Expense(title: title, amount: amount, date: date,
+                let restored = Expense(title: title, amount: amount, date: date,
                                        budget: budget?.modelContext == nil ? nil : budget,
-                                       subcategory: sub?.modelContext == nil ? nil : sub, note: note))
+                                       subcategory: sub?.modelContext == nil ? nil : sub, note: note,
+                                       goal: goal?.modelContext == nil ? nil : goal)
+                restored.recurringKey = key
+                context.insert(restored)
                 try? context.save()
             }
         }
@@ -92,7 +95,7 @@ extension Subcategory {
 
 extension RecurringExpense {
     func deleteWithUndo(in context: ModelContext) {
-        let copy = (title, amount, frequency, startDate, generatedCount, budget, subcategory, note, isPaused)
+        let copy = (title, amount, frequency, startDate, generatedCount, budget, subcategory, note, isPaused, stableID)
         context.delete(self)
         try? context.save()
         withAnimation {
@@ -102,6 +105,7 @@ extension RecurringExpense {
                                                 subcategory: copy.6?.modelContext == nil ? nil : copy.6, note: copy.7)
                 restored.generatedCount = copy.4
                 restored.isPaused = copy.8
+                restored.uid = copy.9
                 context.insert(restored)
                 try? context.save()
             }
