@@ -261,5 +261,68 @@ struct StacksWidget: Widget {
 struct StacksWidgetBundle: WidgetBundle {
     var body: some Widget {
         StacksWidget()
+        QuickAddWidget()
+    }
+}
+
+// MARK: - Quick add
+
+/// One tap to log spending: opens Stacks straight to Add Expense. Made for the Lock Screen.
+struct QuickAddWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "StacksQuickAdd", provider: StacksProvider()) { entry in
+            QuickAddView(entry: entry)
+                .widgetURL(URL(string: "stacks://add"))
+        }
+        .configurationDisplayName("Quick Add")
+        .description("Opens Stacks ready to log spending.")
+        .supportedFamilies([.accessoryCircular, .accessoryRectangular, .systemSmall])
+        .contentMarginsDisabled()
+    }
+}
+
+private struct QuickAddView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: StacksEntry
+
+    var body: some View {
+        let s = entry.snapshot
+        let _ = applyLook(s)
+        let left = "\(abs(s.remaining).shortMoney) \(s.isOver ? "over" : "left")"
+        switch family {
+        case .accessoryCircular:
+            ZStack {
+                AccessoryWidgetBackground()
+                Image(systemName: "plus").font(.system(size: 24, weight: .bold))
+            }
+            .accessibilityLabel("Log an expense")
+            .containerBackground(.clear, for: .widget)
+        case .accessoryRectangular:
+            HStack(spacing: 8) {
+                Image(systemName: "plus.circle.fill").font(.system(size: 30))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Add spending").font(.headline).widgetAccentable()
+                    Text(left).font(.caption)
+                }
+                Spacer(minLength: 0)
+            }
+            .containerBackground(.clear, for: .widget)
+        default:
+            VStack(alignment: .leading, spacing: 6) {
+                Image(systemName: "plus")
+                    .font(.system(size: 22, weight: .black))
+                    .foregroundStyle(Look.onAccent)
+                    .frame(width: 46, height: 46)
+                    .background(Look.accent, in: RoundedRectangle(cornerRadius: Look.style.radius > 0 ? 23 : 0))
+                Spacer(minLength: 0)
+                Text("Add spending").font(Look.font(15)).foregroundStyle(Look.ink)
+                Text(left).font(Look.font(12)).foregroundStyle(s.isOver ? Look.bad : Look.dim)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .padding(16)
+            .textCase(Look.style.textCase)
+            .fontDesign(Look.style.fontDesign)
+            .containerBackground(for: .widget) { Look.panel }
+        }
     }
 }
