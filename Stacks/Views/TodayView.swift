@@ -35,6 +35,7 @@ struct TodayView: View {
         }
         .background(StyleBackground())
         .navigationDestination(for: Budget.self) { BudgetDetailView(budget: $0) }
+        .navigationDestination(for: ActivityRoute.self) { _ in ActivityView() }
         .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $showCheck) {
             ImpulseCheckView().presentationBackground { StyleBackground() }.styled()
@@ -96,7 +97,20 @@ struct TodayView: View {
     private var recentPanel: some View {
         let recent = Array(allExpenses.filter { $0.date.isInMonth(of: month) }.prefix(4))
         return VStack(alignment: .leading, spacing: 10) {
-            SectionLabel(text: "Recent")
+            HStack {
+                SectionLabel(text: "Recent")
+                Spacer()
+                if !recent.isEmpty {
+                    NavigationLink(value: ActivityRoute()) {
+                        HStack(spacing: 4) {
+                            Text("See all")
+                            Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
+                        }
+                        .font(Look.font(12)).foregroundStyle(Look.accentOnBg)
+                    }
+                    .accessibilityLabel("See all activity")
+                }
+            }
             VStack(alignment: .leading, spacing: 12) {
                 if recent.isEmpty {
                     Text(isCurrentMonth ? "Nothing logged yet. Tap + to add spending." : "Nothing logged this month.")
@@ -145,6 +159,8 @@ struct TodayView: View {
 /// One expense or save: name, date and budget on the left, amount on the right.
 struct ExpenseLine: View {
     let expense: Expense
+    /// Off where the row already sits under its day's heading.
+    var showDate = true
 
     var body: some View {
         content.accessibilityElement(children: .combine)
@@ -156,7 +172,8 @@ struct ExpenseLine: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(expense.title.isEmpty ? (expense.budget?.name ?? "Expense") : expense.title)
                     .font(Look.font(14)).foregroundStyle(Look.ink).lineLimit(1)
-                Text(expense.date.formatted(.dateTime.month(.abbreviated).day()) + (expense.budget.map { " · " + $0.name } ?? ""))
+                Text([showDate ? expense.date.formatted(.dateTime.month(.abbreviated).day()) : nil, expense.budget?.name]
+                    .compactMap { $0 }.joined(separator: " · "))
                     .font(Look.font(11, weight: .medium)).foregroundStyle(Look.dim).lineLimit(1)
             }
             Spacer()
