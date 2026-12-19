@@ -128,7 +128,11 @@ struct RootView: View {
             Spacer()
             TitleText(text: tab.headerTitle, size: 24)
             Spacer()
+            // Nothing to log against until setup makes the budgets; keep the space so the title stays centered.
             iconButton("plus", label: tab == .save ? "Add a save" : "Add an expense", filled: true) { showAdd = true }
+                .opacity(budgets.isEmpty ? 0 : 1)
+                .disabled(budgets.isEmpty)
+                .accessibilityHidden(budgets.isEmpty)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 6)

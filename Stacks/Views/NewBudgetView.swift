@@ -54,7 +54,7 @@ struct NewBudgetView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Templates need income").font(Look.font(13)).foregroundStyle(Look.ink)
             Text("Enter your monthly income and templates will split it for you.")
-                .font(Look.font(12, weight: .semibold)).foregroundStyle(Look.dim)
+                .font(Look.font(12, weight: .semibold)).foregroundStyle(Look.dim).sentence()
             InputField(placeholder: "Monthly income", text: $incomeText, keyboard: .decimalPad)
             Button("Set income") {
                 if let newIncome { income = newIncome }

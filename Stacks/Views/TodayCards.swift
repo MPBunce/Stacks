@@ -49,7 +49,7 @@ struct HeroCard: View {
             }
             ProgressBar(progress: summary.fraction)
             Text("Spent \(summary.spending.money) of \(summary.spendable.money)")
-                .font(Look.font(11, weight: .medium)).foregroundStyle(Look.dim)
+                .font(Look.font(11, weight: .medium)).foregroundStyle(Look.dim).sentence()
         }
         .card(border: Look.style.hasMascot ? status.color : nil)
         .onChange(of: summary.spending) { old, new in

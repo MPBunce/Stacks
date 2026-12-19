@@ -114,7 +114,7 @@ struct TodayView: View {
             VStack(alignment: .leading, spacing: 12) {
                 if recent.isEmpty {
                     Text(isCurrentMonth ? "Nothing logged yet. Tap + to add spending." : "Nothing logged this month.")
-                        .font(Look.font(12, weight: .medium)).foregroundStyle(Look.dim)
+                        .font(Look.font(12, weight: .medium)).foregroundStyle(Look.dim).sentence()
                 }
                 ForEach(recent) { e in
                     Button { editingExpense = e } label: { ExpenseLine(expense: e) }.buttonStyle(.plain)
@@ -137,10 +137,13 @@ struct TodayView: View {
             Text(income > 0
                  ? "Start with a simple plan. You can change it any time in Budgets."
                  : "Enter your monthly take-home pay and Stacks splits it into bills, fun money and savings.")
-                .font(Look.font(13, weight: .medium)).foregroundStyle(Look.dim)
+                .font(Look.font(13, weight: .medium)).foregroundStyle(Look.dim).sentence()
                 .multilineTextAlignment(.center)
             if income <= 0 {
-                InputField(placeholder: "Monthly income", text: $incomeText, keyboard: .decimalPad)
+                InputField(placeholder: "Monthly income, e.g. \(3200.0.shortMoney)", text: $incomeText, keyboard: .decimalPad)
+                Text("A rough number is fine. You can change it any time.")
+                    .font(Look.font(12, weight: .medium)).foregroundStyle(Look.dim).sentence()
+                    .multilineTextAlignment(.center)
             }
             Button("Start") {
                 let amount = income > 0 ? income : (newIncome ?? 0)

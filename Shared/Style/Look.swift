@@ -109,6 +109,13 @@ extension View {
             .frame(width: width * Look.textScale(for: 15))
     }
 
+    /// Full sentences read in normal case even in all-caps styles (Pixel, Receipt, Brutalist), which
+    /// keep caps for titles, labels and buttons. Lowercase styles stay lowercase.
+    func sentence() -> some View {
+        let case_ = AppStyle.current.textCase
+        return textCase(case_ == .uppercase ? nil : case_)
+    }
+
     /// Applies the active style's text case, type, tint and color scheme. Use on the root and every sheet.
     func styled() -> some View {
         let s = AppStyle.current

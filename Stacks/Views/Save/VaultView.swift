@@ -72,7 +72,7 @@ struct VaultView: View {
                 ShareButton(card: .progress(g, sticker: sticker))
                 Spacer()
                 Text("\(g.xpToNext) XP to level \(g.level + 1)")
-                    .font(Look.font(11, weight: .medium)).foregroundStyle(Look.dim)
+                    .font(Look.font(11, weight: .medium)).foregroundStyle(Look.dim).sentence()
             }
         }
         .card()
@@ -114,7 +114,7 @@ struct VaultView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Save toward something").font(Look.font(15)).foregroundStyle(Look.ink)
                     Text("A trip, a car, an emergency fund. Reaching a goal earns \(SaveGame.xpPerGoal) XP.")
-                        .font(Look.font(12, weight: .medium)).foregroundStyle(Look.dim)
+                        .font(Look.font(12, weight: .medium)).foregroundStyle(Look.dim).sentence()
                 }
                 .card()
                 .onTapGesture { showNewGoal = true }
@@ -139,7 +139,7 @@ struct VaultView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Sticker collection").font(Look.font(15)).foregroundStyle(Look.ink)
                     Text("\(g.unlockedCollectibles.count) of \(Collectible.all.count) collected")
-                        .font(Look.font(12, weight: .medium)).foregroundStyle(Look.dim)
+                        .font(Look.font(12, weight: .medium)).foregroundStyle(Look.dim).sentence()
                 }
                 Spacer()
                 Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(Look.dim)

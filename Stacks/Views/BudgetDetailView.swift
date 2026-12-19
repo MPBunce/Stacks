@@ -58,7 +58,7 @@ struct BudgetDetailView: View {
                                 .font(Look.font(11, weight: .bold))
                                 .foregroundStyle(sub.limit > 0 && sub.spent(in: month) > sub.limit ? Look.bad : Look.dim)
                             Button { sub.deleteWithUndo(in: context) } label: {
-                                Image(systemName: "xmark").font(.system(size: 12, weight: .black)).foregroundStyle(Look.dim).padding(6)
+                                Image(systemName: "xmark").font(.system(size: 12, weight: .black)).foregroundStyle(Look.dim).padding(6).sentence()
                             }
                             .accessibilityLabel("Delete category")
                         }
@@ -105,7 +105,7 @@ struct BudgetDetailView: View {
 
                 if isLastSavings {
                     Text("This budget holds your save history, XP and goal progress, so it can't be deleted. You can change its target instead.")
-                        .font(Look.font(12, weight: .medium)).foregroundStyle(Look.dim)
+                        .font(Look.font(12, weight: .medium)).foregroundStyle(Look.dim).sentence()
                         .padding(.top, 12)
                 } else {
                     Button("Delete budget") { confirmDelete = true }

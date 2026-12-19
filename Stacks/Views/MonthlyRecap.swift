@@ -57,7 +57,7 @@ struct MonthlyRecap: View {
             }
             if !s.isOver, leftover >= 1 {
                 Text("Give your leftover a job: stash it and earn XP.")
-                    .font(Look.font(12, weight: .medium)).foregroundStyle(Look.dim).padding(.top, 4)
+                    .font(Look.font(12, weight: .medium)).foregroundStyle(Look.dim).padding(.top, 4).sentence()
                 Button("Stash \(leftover.money) in \(savings?.name ?? "Savings")") { moveLeftover(leftover) }
                     .buttonStyle(PrimaryButtonStyle())
             }

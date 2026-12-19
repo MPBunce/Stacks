@@ -13,7 +13,7 @@ struct CollectionView: View {
                 BackButton()
                 TitleText(text: "Stickers", size: 26)
                 Text("\(unlocked.count) of \(Collectible.all.count) collected. Tap one to pin it to your vault.")
-                    .font(Look.font(13, weight: .medium)).foregroundStyle(Look.dim)
+                    .font(Look.font(13, weight: .medium)).foregroundStyle(Look.dim).sentence()
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
                     ForEach(Collectible.all) { c in tile(c, open: unlocked.contains(c.id)) }
                 }

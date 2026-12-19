@@ -166,7 +166,7 @@ struct AddEntryView: View {
         VStack(alignment: .leading, spacing: 14) {
             if spendBudgets.isEmpty {
                 Text("Create a budget first, then log spending here.")
-                    .font(Look.font(13, weight: .medium)).foregroundStyle(Look.dim)
+                    .font(Look.font(13, weight: .medium)).foregroundStyle(Look.dim).sentence()
             }
             if editing == nil, !frequent.isEmpty {
                 SectionLabel(text: "Quick add")
@@ -199,7 +199,7 @@ struct AddEntryView: View {
                 }
                 if let repeatFreq {
                     Text("Logged on the date above, then \(repeatFreq.title.lowercased()). Manage it in Budgets.")
-                        .font(Look.font(12, weight: .medium)).foregroundStyle(Look.dim)
+                        .font(Look.font(12, weight: .medium)).foregroundStyle(Look.dim).sentence()
                 }
             }
         }

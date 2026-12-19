@@ -38,7 +38,7 @@ struct GoalEditor: View {
                     SectionLabel(text: "Interest rate (APR %, optional)")
                     InputField(placeholder: "19.9", text: $aprText, keyboard: .decimalPad)
                     Text("Payments you log here count as saves, so paying down debt earns XP too.")
-                        .font(Look.font(12, weight: .medium)).foregroundStyle(Look.dim)
+                        .font(Look.font(12, weight: .medium)).foregroundStyle(Look.dim).sentence()
                 }
                 SectionLabel(text: "Icon")
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6), spacing: 10) {

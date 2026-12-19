@@ -29,7 +29,7 @@ struct BudgetRow: View {
                         .foregroundStyle(Look.good)
                     Text("\(saved.money) of \(budget.limit(in: month).money) saved")
                         .font(Look.font(9, weight: .bold))
-                        .foregroundStyle(Look.dim)
+                        .foregroundStyle(Look.dim).sentence()
                 }
                 .minimumScaleFactor(0.7)
                 .lineLimit(1)
@@ -55,7 +55,7 @@ struct BudgetRow: View {
                         .foregroundStyle(budget.fractionSpent(in: month) > 1 ? Look.bad : (budget.fractionSpent(in: month) > 0.8 ? Look.warn : Look.good))
                     Text("\(budget.spent(in: month).money) of \(budget.limit(in: month).money)")
                         .font(Look.font(9, weight: .bold))
-                        .foregroundStyle(Look.dim)
+                        .foregroundStyle(Look.dim).sentence()
                 }
                 .minimumScaleFactor(0.7)
                 .lineLimit(1)

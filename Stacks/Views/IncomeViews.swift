@@ -137,7 +137,7 @@ struct IncomeCard: View {
             } else {
                 Text("Set your income and Stacks will size your budgets from it.")
                     .font(Look.font(12, weight: .semibold))
-                    .foregroundStyle(Look.dim)
+                    .foregroundStyle(Look.dim).sentence()
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

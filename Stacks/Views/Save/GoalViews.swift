@@ -21,7 +21,7 @@ struct GoalRow: View {
             ProgressBar(progress: min(goal.progress, 1), neutral: true)
             Text(goal.isDebt ? "\(goal.remaining.money) left to pay of \(goal.target.money)"
                  : "\(goal.saved.money) of \(goal.target.money)")
-                .font(Look.font(11, weight: .medium)).foregroundStyle(Look.dim)
+                .font(Look.font(11, weight: .medium)).foregroundStyle(Look.dim).sentence()
         }
         .card()
     }
@@ -52,7 +52,7 @@ struct GoalDetailView: View {
                     Text((goal.isDebt ? goal.remaining : goal.saved).money).font(Look.font(38)).foregroundStyle(Look.ink).minimumScaleFactor(0.5).lineLimit(1)
                     Text(goal.isDebt ? "left of \(goal.target.money) · \(Int((min(goal.progress, 1) * 100).rounded()))% paid off"
                          : "of \(goal.target.money) · \(Int((min(goal.progress, 1) * 100).rounded()))%")
-                        .font(Look.font(13, weight: .medium)).foregroundStyle(Look.dim)
+                        .font(Look.font(13, weight: .medium)).foregroundStyle(Look.dim).sentence()
                     ProgressBar(progress: min(goal.progress, 1), neutral: true, height: 14)
                 }
                 .card()
@@ -63,7 +63,7 @@ struct GoalDetailView: View {
                     SectionLabel(text: goal.historyTitle)
                     if history.isEmpty {
                         Text(goal.isDebt ? "No payments yet. Every one earns XP." : "Nothing yet. Your first save gets this started.")
-                            .font(Look.font(12, weight: .medium)).foregroundStyle(Look.dim)
+                            .font(Look.font(12, weight: .medium)).foregroundStyle(Look.dim).sentence()
                     }
                     ForEach(history) { e in
                         HStack {

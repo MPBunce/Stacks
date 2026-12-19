@@ -41,7 +41,7 @@ struct CSVImportView: View {
                     summary
                     if fresh.isEmpty {
                         Text("Nothing new to import. Everything in this file is already in Stacks.")
-                            .font(Look.font(13, weight: .medium)).foregroundStyle(Look.dim)
+                            .font(Look.font(13, weight: .medium)).foregroundStyle(Look.dim).sentence()
                     } else if !result.hasBudgetColumn || fresh.contains(where: { budget(for: $0) == nil && target == nil }) {
                         SectionLabel(text: "Put spending in")
                         ScrollView(.horizontal, showsIndicators: false) {

@@ -166,7 +166,7 @@ struct StatsView: View {
             Text("Where it went in " + month.formatted(.dateTime.month(.wide))).font(Look.font(14)).foregroundStyle(Look.ink)
             if rows.isEmpty {
                 Text("Log some spending to see where your money goes.")
-                    .font(Look.font(12, weight: .medium)).foregroundStyle(Look.dim)
+                    .font(Look.font(12, weight: .medium)).foregroundStyle(Look.dim).sentence()
             }
             ForEach(rows, id: \.0.persistentModelID) { budget, total in
                 VStack(alignment: .leading, spacing: 6) {

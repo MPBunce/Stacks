@@ -35,7 +35,7 @@ struct BadgesView: View {
                 BackButton()
                 TitleText(text: "Badges", size: 26)
                 Text("\(game.earnedBadges.count) of \(game.badges.count) earned")
-                    .font(Look.font(13, weight: .medium)).foregroundStyle(Look.dim)
+                    .font(Look.font(13, weight: .medium)).foregroundStyle(Look.dim).sentence()
                 ForEach(game.badges) { badge in
                     HStack(spacing: 12) {
                         Image(systemName: badge.earned ? badge.symbol : "lock.fill")

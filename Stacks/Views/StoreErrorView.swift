@@ -12,7 +12,7 @@ struct StoreErrorView: View {
                 .accessibilityHidden(true)
             TitleText(text: "Couldn't open your data", size: 22)
             Text("Your entries are still on this iPhone. Free up some storage, then close and reopen Stacks.")
-                .font(Look.font(14, weight: .medium)).foregroundStyle(Look.dim)
+                .font(Look.font(14, weight: .medium)).foregroundStyle(Look.dim).sentence()
                 .multilineTextAlignment(.center)
             Text(error.localizedDescription)
                 .font(Look.font(11, weight: .medium)).foregroundStyle(Look.dim.opacity(0.7))

@@ -21,7 +21,7 @@ struct DebtsSection: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Paying something off?").font(Look.font(15)).foregroundStyle(Look.ink)
                     Text("Add a card or loan. Payments earn XP like saves, and paying one off earns \(SaveGame.xpPerGoal) XP.")
-                        .font(Look.font(12, weight: .medium)).foregroundStyle(Look.dim)
+                        .font(Look.font(12, weight: .medium)).foregroundStyle(Look.dim).sentence()
                 }
                 .card()
                 .onTapGesture(perform: onNew)
