@@ -6,10 +6,31 @@ import SwiftData
 @MainActor
 enum StacksStore {
     /// Synced through the user's own iCloud (private CloudKit database) when they're signed in;
-    /// otherwise it works exactly as before, on this device only.
+    /// otherwise it works exactly as before, on this device only. If iCloud setup throws, the same
+    /// file opens without sync rather than showing an error; only a store that can't open at all does.
     static let load: Result<ModelContainer, Error> = Result {
+        if runningTests { return try open(ModelConfiguration(isStoredInMemoryOnly: true)) }
+        #if SIGNING_NO
+        // Unsigned builds have no iCloud entitlement, and CloudKit stops the app (an uncatchable
+        // trap) when asked to sync without one. Keep their data on the device.
+        return try open(ModelConfiguration(cloudKitDatabase: .none))
+        #else
+        do {
+            return try open(ModelConfiguration(cloudKitDatabase: .private("iCloud.com.mpbunce.Stacks")))
+        } catch {
+            return try open(ModelConfiguration(cloudKitDatabase: .none))
+        }
+        #endif
+    }
+
+    private static func open(_ configuration: ModelConfiguration) throws -> ModelContainer {
         try ModelContainer(for: Budget.self, Expense.self, RecurringExpense.self, Subcategory.self, SavingsGoal.self,
-                           configurations: ModelConfiguration(cloudKitDatabase: .private("iCloud.com.mpbunce.Stacks")))
+                           configurations: configuration)
+    }
+
+    /// Unit tests run inside the app; they get a throwaway store, never the real one or iCloud.
+    private static var runningTests: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
     }
     /// Whether an Apple Account with iCloud is signed in on this device, so sync can run.
     static var iCloudAvailable: Bool { FileManager.default.ubiquityIdentityToken != nil }
